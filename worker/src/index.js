@@ -178,11 +178,21 @@ export default {
       return json({ ok: true }, 200, cors);
     }
 
+    if (path === '/api/ws' && request.method === 'GET') {
+      const ticket = url.searchParams.get('ticket') || '';
+      const peer = Number(url.searchParams.get('peer'));
+      const uid = Number(await kv.get('ticket:' + ticket));
+      if (!uid || !peer || !env.CHAT) return new Response('forbidden', { status: 403 });
+      const stub = env.CHAT.get(env.CHAT.idFromName(pairKey(uid, peer)));
+      const doUrl = new URL('https://do/ws');
+      doUrl.searchParams.set('uid', String(uid));
+      return stub.fetch(new Request(doUrl, request));
+    }
     // публичные профили, лента, лайки, мэтчи, сообщения — только с подписью
     const needsAuth = path.startsWith('/api/me') || path.startsWith('/api/profile') ||
       path.startsWith('/api/feed') || path.startsWith('/api/like') || path.startsWith('/api/matches') ||
       path.startsWith('/api/message') || path.startsWith('/api/selfie') || path.startsWith('/api/report') ||
-      path.startsWith('/api/delete') || path.startsWith('/api/admin/');
+      path.startsWith('/api/delete') || path.startsWith('/api/ws-ticket') || path.startsWith('/api/admin/');
 
     let body = null;
     if (needsAuth) body = await readJson(request);
@@ -368,16 +378,6 @@ export default {
       return json({ ok: true, ticket }, 200, cors);
     }
 
-    if (path === '/api/ws' && request.method === 'GET') {
-      const ticket = url.searchParams.get('ticket') || '';
-      const peer = Number(url.searchParams.get('peer'));
-      const uid = Number(await kv.get('ticket:' + ticket));
-      if (!uid || !peer || !env.CHAT) return new Response('forbidden', { status: 403 });
-      const stub = env.CHAT.get(env.CHAT.idFromName(pairKey(uid, peer)));
-      const doUrl = new URL('https://do/ws');
-      doUrl.searchParams.set('uid', String(uid));
-      return stub.fetch(new Request(doUrl, request));
-    }
 
     // ---------- сообщения ----------
     if (path === '/api/message' && request.method === 'POST' && body) {
@@ -497,6 +497,7 @@ export class ChatRoom {
 
   async webSocketClose(ws) { try { ws.close(); } catch (e) {} }
 }
+
 
 
 

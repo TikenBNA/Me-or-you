@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="build" content="v6.7-2026-12-13"/>
+<meta name="build" content="v6.8-2026-12-13"/>
 <script>window.KTEM_API = window.KTEM_API || "";</script>
 <meta http-equiv="Cache-Control" content="no-store"/>
-<title>К тебе или ко мне — v6.7</title>
+<title>К тебе или ко мне — v6.8</title>
 <style>
   :root{
     --bg:#0A0810;
@@ -761,7 +761,7 @@
       <div class="mark">К⇄М</div>
       <div>
         <div class="brand-name">К ТЕБЕ ИЛИ КО МНЕ</div>
-        <div class="brand-sub">v6.7 · Беларусь</div>
+        <div class="brand-sub">v6.8 · Беларусь</div>
       </div>
     </div>
     <h1>Один вечер.<br><em>По-честному.</em></h1>
@@ -789,7 +789,7 @@
     <div class="changelog">
       <span class="eyebrow">Что нового в v6.1</span>
       <ul>
-        <li>Без GPS и расстояний — только город</li>
+        <li>Чат без лишних запросов: WebSocket вместо опроса</li>
         <li>Админка по Telegram ID</li>
         <li>Модерация фото профилей</li>
         <li>Правила и политика данных</li>
@@ -1161,7 +1161,7 @@ async function loadRemoteMessages(id){
 }
 
 let ws = null;
-function closeWs(){ if(ws){ try { ws.close(); } catch(e){} ws = null; } }
+function closeWs(){ if(ws){ try { ws.close(); } catch(e){} ws = null; } state.wsReady = false; }
 async function connectWs(peerId){
   closeWs();
   if(!API || !IN_TG || !peerId) return;
@@ -1169,6 +1169,8 @@ async function connectWs(peerId){
   if(!t || !t.ticket) return;
   try {
     ws = new WebSocket(API.replace(/^http/, 'ws') + '/api/ws?ticket=' + encodeURIComponent(t.ticket) + '&peer=' + peerId);
+    ws.onopen = () => { state.wsReady = true; stopChatPoll(); };
+    ws.onerror = () => { state.wsReady = false; };
     ws.onmessage = (ev) => {
       let data = null;
       try { data = JSON.parse(ev.data); } catch(e){ data = null; }
@@ -1181,7 +1183,10 @@ async function connectWs(peerId){
       }
       loadRemoteMessages(id);
     };
-    ws.onclose = () => { ws = null; };
+    ws.onclose = () => {
+      ws = null; state.wsReady = false;
+      if(state.screen === 'chat' && state.active) startChatPoll(state.active);
+    };
   } catch (e) { ws = null; }
 }
 
@@ -1415,7 +1420,7 @@ function screenWelcome(){
     </div>
     <div class="welcome-top">
       <div class="wl-brand"><span class="wl-dot">К⇄М</span> 18+</div>
-      <span class="wl-ver">v6.7 · Беларусь</span>
+      <span class="wl-ver">v6.8 · Беларусь</span>
     </div>
     <h1>К тебе<br>или <span>ко мне</span></h1>
     <p class="lede">Знакомства на один вечер. Совпадение по настроению и границам, место выбираете сразу — без анкет и переписки на неделю.</p>
@@ -2753,7 +2758,11 @@ function openChat(id){
   $('#sheetLayer').classList.remove('open');
   $('#sheetLayer').innerHTML = '';
   go('chat');
-  if(c.remote){ loadRemoteMessages(id); startChatPoll(id); connectWs(c.peerId); }
+  if(c.remote){
+    loadRemoteMessages(id);
+    connectWs(c.peerId);
+    setTimeout(() => { if(!state.wsReady && state.screen === 'chat' && state.active === id) startChatPoll(id); }, 3000);
+  }
 }
 
 function setPlace(id, key){
@@ -3294,10 +3303,13 @@ document.querySelectorAll('[data-jump]').forEach(b=>{
 });
 
 boot();
-console.log('%cК тебе или ко мне · build v6.7 · Беларусь','color:#FF5C77;font-weight:700;font-size:13px');
+console.log('%cК тебе или ко мне · build v6.8 · Беларусь','color:#FF5C77;font-weight:700;font-size:13px');
 </script>
 </body>
 </html>
+
+
+
 
 
 
