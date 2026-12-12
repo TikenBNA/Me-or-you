@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="build" content="v5.6-2026-12-12"/>
+<meta name="build" content="v5.7-2026-12-12"/>
 <script>window.KTEM_API = window.KTEM_API || "";</script>
 <meta http-equiv="Cache-Control" content="no-store"/>
-<title>К тебе или ко мне — макет v5.6</title>
+<title>К тебе или ко мне — макет v5.7</title>
 <style>
   :root{
     --bg:#0A0810;
@@ -739,7 +739,7 @@
       <div class="mark">К⇄М</div>
       <div>
         <div class="brand-name">К ТЕБЕ ИЛИ КО МНЕ</div>
-        <div class="brand-sub">макет · v5.6 · Минск</div>
+        <div class="brand-sub">макет · v5.7 · Минск</div>
       </div>
     </div>
     <h1>Один вечер.<br><em>По-честному.</em></h1>
@@ -765,15 +765,15 @@
       <button data-jump="reset">Сбросить</button>
     </div>
     <div class="changelog">
-      <span class="eyebrow">Что нового в v5.6</span>
+      <span class="eyebrow">Что нового в v5.7</span>
       <ul>
-        <li>Данные на сервере: заявки, жалобы, блокировки</li>
-        <li>Селфи — настоящее фото с камеры</li>
-        <li>Модерация у @LadnoVac</li>
-        <li>Проверка даты: строго 18+</li>
-        <li>Вход через Telegram</li>
+        <li>Живые чаты между реальными людьми</li>
+        <li>Лента и взаимные лайки на сервере</li>
+        <li>Уведомления в боте</li>
+        <li>Удаление аккаунта</li>
+        <li>Селфи-модерация и жалобы</li>
       </ul>
-      <div class="build">сборка v5.6 · 12.12.2026</div>
+      <div class="build">сборка v5.7 · 12.12.2026</div>
     </div>
     <p class="hint">Данные локальные, ничего не отправляется. Демо-профили вымышлены. 18+</p>
   </aside>
@@ -995,6 +995,7 @@ const state = {
   selfiePhoto:null,
   verifyStep:1,
   verifyBusy:false,
+  serverPeople:{},
   adminItems:[],
   adminFilter:'pending',
   adminMode:'selfie',
@@ -1079,7 +1080,66 @@ async function syncFromServer(){
     const rep = await apiCall('/api/admin/reports');
     if(rep) state.reports = (rep.items || []).map(mapServerReport);
   }
+  await loadServerFeed();
   if(['admin','report','profile'].includes(state.screen)) render();
+}
+
+function mapServerPerson(p){
+  return {
+    id: 'u' + p.id, serverId: p.id, name: p.name || 'Без имени', age: p.age || 25,
+    city: p.city || 'Минск', gender: p.gender || 'm', tags: p.tags || [],
+    first: 'Привет', place: 'any', km: 1, verified: false, likedMe: false,
+    photo: p.photo || null,
+    openers: ['Привет! Как проходит вечер?', 'Ты тоже свободен сегодня?', 'К тебе или ко мне?']
+  };
+}
+
+async function loadServerFeed(){
+  if(!API || !IN_TG) return;
+  const [feed, matches] = await Promise.all([apiCall('/api/feed'), apiCall('/api/matches')]);
+  const map = {};
+  ((feed && feed.items) || []).forEach(raw => { const m = mapServerPerson(raw); map[m.id] = m; });
+  state.serverPeople = map;
+  ((matches && matches.items) || []).forEach(m => {
+    const id = 'u' + m.id;
+    if(!state.chats[id]) state.chats[id] = { unread:0, createdAt:m.at, place:null, remote:true, peerId:m.id, msgs:[] };
+  });
+  if(['feed','chats','inbox'].includes(state.screen)) render();
+}
+
+function publishProfile(){
+  if(!API || !IN_TG) return;
+  apiCall('/api/profile', { body: {
+    name: ME.name, age: ME.age, gender: state.gender, seeking: state.seeking,
+    city: ME.city, tags: [...state.myTags], photo: state.selfiePhoto || null
+  }}).then(() => loadServerFeed());
+}
+
+async function loadRemoteMessages(id){
+  const c = state.chats[id];
+  if(!c || !c.remote) return;
+  const j = await apiCall('/api/messages?peer=' + c.peerId + '&since=0');
+  if(!j || !j.items) return;
+  const myId = state.tgUser && state.tgUser.id;
+  c.msgs = j.items.map(m => ({ who: m.from === myId ? 'me' : 'them', text: m.text, ts: m.at }));
+  if(state.screen==='chat' && state.active===id) render();
+}
+
+let chatPoll = null;
+function stopChatPoll(){ if(chatPoll){ clearInterval(chatPoll); chatPoll = null; } }
+function startChatPoll(id){
+  stopChatPoll();
+  chatPoll = setInterval(async () => {
+    const c = state.chats[id];
+    if(!c || !c.remote || state.screen !== 'chat' || state.active !== id) return;
+    const last = c.msgs.length ? c.msgs[c.msgs.length - 1].ts : 0;
+    const j = await apiCall('/api/messages?peer=' + c.peerId + '&since=' + last);
+    if(j && j.items && j.items.length){
+      const myId = state.tgUser && state.tgUser.id;
+      j.items.forEach(m => c.msgs.push({ who: m.from === myId ? 'me' : 'them', text: m.text, ts: m.at }));
+      render();
+    }
+  }, 4000);
 }
 
 async function verifyOnServer(){
@@ -1109,7 +1169,7 @@ const $  = (s)=>document.querySelector(s);
 const app = $('#app');
 const wrap = $('#screenwrap');
 const esc = (s)=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const person = (id)=>PEOPLE.find(p=>p.id===id);
+const person = (id)=>(state.serverPeople && state.serverPeople[id]) || PEOPLE.find(p=>p.id===id);
 const avatar = (p,cls='')=>`<div class="avatar ${cls}" style="--a:${p.a};--b:${p.b}">${esc(p.initials)}</div>`;
 const placeLabel = (k)=> (PLACES[k]||PLACES.any).label;
 const placeShort = (k)=> (PLACES[k]||PLACES.any).short;
@@ -1155,7 +1215,9 @@ function filtersActive(){
   return f.dist !== 5 || f.age !== 'all' || f.place !== 'any' || f.verified;
 }
 function feedPool(){
-  return PEOPLE.filter(p=>p.inFeed !== false && !state.decided.has(p.id) && passesFilters(p));
+  const demo = PEOPLE.filter(p=>p.inFeed !== false && !state.decided.has(p.id) && passesFilters(p));
+  const remote = Object.values(state.serverPeople || {}).filter(p=>!state.decided.has(p.id) && passesFilters(p));
+  return remote.length ? remote : demo;
 }
 function rankedFeed(){
   return feedPool()
@@ -1289,7 +1351,7 @@ function screenWelcome(){
     </div>
     <div class="welcome-top">
       <div class="wl-brand"><span class="wl-dot">К⇄М</span> 18+</div>
-      <span class="wl-ver">v5.6 · Минск</span>
+      <span class="wl-ver">v5.7 · Минск</span>
     </div>
     <h1>К тебе<br>или <span>ко мне</span></h1>
     <p class="lede">Знакомства на один вечер. Совпадение по настроению и границам, место выбираете сразу — без анкет и переписки на неделю.</p>
@@ -1596,6 +1658,7 @@ function screenProfile(){
         ${isAdmin() ? `<div class="row-item"><div class="lbl">Модерация<small>${state.adminItems.filter(i=>i.status==='pending').length} селфи ждут решения</small></div><button class="link-btn" data-act="admin">Открыть</button></div>` : ''}
         <div class="row-item"><div class="lbl">Дискретность<small>профиль не виден контактам</small></div><button class="switch on" data-act="toggle" aria-label="Дискретность"></button></div>
         <div class="row-item"><div class="lbl">Стоп-слово<small>мгновенно останавливает встречу</small></div><b style="font-weight:600;color:#FFC2CD;font-size:11.5px">«стоп»</b></div>
+        ${API && IN_TG ? `<div class="row-item"><div class="lbl">Удалить аккаунт<small>профиль и мэтчи исчезнут с сервера</small></div><button class="link-btn" data-act="delete-account">Удалить</button></div>` : ''}
       </div>
       <div class="section-row">
         <span class="section-label">Профиль вечера</span>
@@ -2360,7 +2423,7 @@ function render(){
   if(state.screen === 'reg') requestAnimationFrame(setAgeState);
 }
 
-function go(screen){ state.screen = screen; render(); }
+function go(screen){ if(screen !== 'chat') stopChatPoll(); state.screen = screen; render(); }
 
 function toast(text){
   const t = $('#toast');
@@ -2374,6 +2437,11 @@ function toast(text){
 function ensureChat(id){
   if(!state.chats[id]){
     const p = person(id);
+    if(p && p.serverId){
+      state.chats[id] = { unread:0, createdAt:Date.now(), place:null, remote:true, peerId:p.serverId, msgs:[] };
+      loadRemoteMessages(id);
+      return state.chats[id];
+    }
     const s = score(p);
     state.chats[id] = {
       unread:0, createdAt:Date.now(), place:null,
@@ -2418,6 +2486,18 @@ function like(id){
   if(!p) return;
   const item = {p, ...score(p)};
   state.decided.add(id);
+  if(p.serverId && API && IN_TG){
+    if(state.screen==='feed' || state.screen==='inbox') render();
+    apiCall('/api/like', { body: { toId: p.serverId } }).then(j => {
+      if(j && j.matched){
+        if(!state.chats[id]) state.chats[id] = { unread:0, createdAt:Date.now(), place:null, remote:true, peerId:p.serverId, msgs:[] };
+        openMatch(item);
+      } else {
+        toast('Лайк отправлен');
+      }
+    });
+    return;
+  }
   if(state.screen==='feed' || state.screen==='inbox') render();
   openMatch(item);
 }
@@ -2440,6 +2520,7 @@ function openChat(id){
   $('#sheetLayer').classList.remove('open');
   $('#sheetLayer').innerHTML = '';
   go('chat');
+  if(c.remote){ loadRemoteMessages(id); startChatPoll(id); }
 }
 
 function setPlace(id, key){
@@ -2456,8 +2537,13 @@ function sendMessage(text){
   tgHaptic('light');
   const c = state.chats[id];
   const p = person(id);
-  c.msgs.push({who:'me', text:String(text).trim(), ts:Date.now()});
+  const msg = String(text).trim();
+  c.msgs.push({who:'me', text:msg, ts:Date.now()});
   render();
+  if(c.remote && p && p.serverId){
+    apiCall('/api/message', { body: { toId: p.serverId, text: msg } }).then(j => { if(!j) toast('Не отправлено — проверьте связь'); });
+    return;
+  }
   window.setTimeout(()=>{
     const m = $('#msgs');
     if(state.screen==='chat' && m){
@@ -2585,11 +2671,21 @@ wrap.addEventListener('click', (e)=>{
   }
   else if(act==='rules'){ toast('18+. Встречи — только по обоюдному согласию'); }
   else if(act==='back'){ state.screen='welcome'; render(); }
-  else if(act==='to-feed'){ state.screen='feed'; render(); }
+  else if(act==='to-feed'){ if(state.screen==='setup') publishProfile(); state.screen='feed'; render(); loadServerFeed(); }
   else if(act==='to-chats'){ go('chats'); }
   else if(act==='edit-setup'){ state.prev = state.screen; state.screen='setup'; render(); }
   else if(act==='like'){ const top=$('#topCard'); if(top){ tgHaptic('medium'); like(top.dataset.pid); } }
   else if(act==='skip'){ const top=$('#topCard'); if(top){ tgHaptic('light'); skip(top.dataset.pid); } }
+  else if(act==='delete-account'){
+    if(!window.confirm('Удалить аккаунт? Профиль, мэтчи и переписки исчезнут.')) return;
+    apiCall('/api/delete', { body: {} }).then(() => {
+      clearSaved();
+      state.registered = false; state.verified = false; state.verifyStatus = 'none';
+      state.chats = {}; state.decided.clear(); state.serverPeople = {};
+      go('welcome');
+      toast('Аккаунт удалён');
+    });
+  }
   else if(act==='back-profile'){ go('profile'); }
   else if(act==='back-admin'){ state.currentReport = null; state.adminMode = 'reports'; go('admin'); }
   else if(act==='report-block'){ decideReport('block'); }
@@ -2945,10 +3041,21 @@ document.querySelectorAll('[data-jump]').forEach(b=>{
 });
 
 boot();
-console.log('%cК тебе или ко мне · build v5.6 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
+console.log('%cК тебе или ко мне · build v5.7 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
 </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
 
 
 

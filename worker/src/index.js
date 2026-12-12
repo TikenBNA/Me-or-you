@@ -1,4 +1,4 @@
-import { validateInitData } from './validate.js';
+﻿import { validateInitData } from './validate.js';
 
 const json = (body, status = 200, extra = {}) =>
   new Response(JSON.stringify(body), {
@@ -46,7 +46,34 @@ async function listAll(kv, prefix) {
   return out;
 }
 
-const byNewest = (a, b) => (b.at || 0) - (a.at || 0);
+const byNewest = (a, b) => (b.at || b.updatedAt || 0) - (a.at || a.updatedAt || 0);
+const pairKey = (a, b) => (a < b ? a + '_' + b : b + '_' + a);
+
+async function notify(env, userId, text) {
+  if (!env.BOT_TOKEN || !userId) return;
+  try {
+    await fetch('https://api.telegram.org/bot' + env.BOT_TOKEN + '/sendMessage', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: userId, text, disable_web_page_preview: true }),
+    });
+  } catch (e) { /* уведомление не критично */ }
+}
+
+async function rateLimit(kv, userId, limit = 30, scope = 'all') {
+  const minute = Math.floor(Date.now() / 60000);
+  const key = 'rate:' + scope + ':' + userId + ':' + minute;
+  const n = Number(await kv.get(key) || 0);
+  if (n >= limit) return false;
+  await kv.put(key, String(n + 1), { expirationTtl: 120 });
+  return true;
+}
+
+async function addMatch(kv, me, other) {
+  const list = (await kv.get('matches:' + me, 'json')) || [];
+  if (!list.some(m => m.id === other)) list.push({ id: other, at: Date.now() });
+  await kv.put('matches:' + me, JSON.stringify(list.slice(-200)));
+}
 
 const publicSelfie = (s) => ({
   id: s.id, name: s.name, username: s.username, age: s.age, city: s.city,
@@ -59,6 +86,12 @@ const publicReport = (r) => ({
   transcript: Array.isArray(r.transcript) ? r.transcript : [],
 });
 
+const publicProfile = (p) => ({
+  id: p.id, name: p.name, age: p.age, gender: p.gender, seeking: p.seeking,
+  city: p.city, tags: p.tags || [], photo: p.photo || null, username: p.username || '',
+  updatedAt: p.updatedAt || 0,
+});
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -69,6 +102,7 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (path === '/api/health') return json({ ok: true, service: 'ktebe-api', ts: Date.now() }, 200, cors);
 
+    // ---------- вход ----------
     if (path === '/api/auth' && request.method === 'POST') {
       const body = await readJson(request);
       const who = await authUser(request, env, body);
@@ -86,53 +120,18 @@ export default {
       }, 200, cors);
     }
 
-    if (path === '/api/me' && request.method === 'GET') {
-      const who = await authUser(request, env, null);
-      if (!who) return json({ ok: false, error: 'bad_initdata' }, 401, cors);
-      if (!kv) return json({ ok: true, verifyStatus: 'none' }, 200, cors);
-      const mine = (await listAll(kv, 'selfie:')).filter(s => s.userId === who.user.id).sort(byNewest);
-      const last = mine[0];
-      return json({ ok: true, verifyStatus: last ? last.status : 'none', reason: last ? last.reason || null : null }, 200, cors);
-    }
+    // публичные профили, лента, лайки, мэтчи, сообщения — только с подписью
+    const needsAuth = path.startsWith('/api/me') || path.startsWith('/api/profile') ||
+      path.startsWith('/api/feed') || path.startsWith('/api/like') || path.startsWith('/api/matches') ||
+      path.startsWith('/api/message') || path.startsWith('/api/selfie') || path.startsWith('/api/report') ||
+      path.startsWith('/api/delete') || path.startsWith('/api/admin/');
 
-    if (path === '/api/selfie' && request.method === 'POST') {
-      const body = await readJson(request);
-      const who = await authUser(request, env, body);
-      if (!who) return json({ ok: false, error: 'bad_initdata' }, 401, cors);
-      if (!kv) return json({ ok: false, error: 'no_storage' }, 500, cors);
-      const photo = typeof body.photo === 'string' && body.photo.startsWith('data:image/') ? body.photo : null;
-      if (photo && photo.length > 400000) return json({ ok: false, error: 'photo_too_large' }, 413, cors);
-      const id = 's_' + who.user.id + '_' + Date.now();
-      const item = {
-        id, userId: who.user.id, name: body.name || who.user.first_name || '',
-        username: who.user.username || '', age: Number(body.age) || null,
-        city: body.city || 'Минск', gesture: body.gesture || 'два пальца',
-        photo, status: 'pending', at: Date.now(),
-      };
-      await kv.put('selfie:' + id, JSON.stringify(item));
-      return json({ ok: true, id }, 200, cors);
-    }
-
-    if (path === '/api/report' && request.method === 'POST') {
-      const body = await readJson(request);
-      const who = await authUser(request, env, body);
-      if (!who) return json({ ok: false, error: 'bad_initdata' }, 401, cors);
-      if (!kv) return json({ ok: false, error: 'no_storage' }, 500, cors);
-      const id = 'r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-      const item = {
-        id, fromId: who.user.id, fromUsername: who.user.username || '',
-        toId: Number(body.toId) || null, toUsername: body.toUsername || '',
-        reason: body.reason || 'Другое', transcript: Array.isArray(body.transcript) ? body.transcript : [],
-        status: 'new', action: null, at: Date.now(),
-      };
-      await kv.put('report:' + id, JSON.stringify(item));
-      return json({ ok: true, id }, 200, cors);
-    }
+    let body = null;
+    if (needsAuth) body = await readJson(request);
+    const who = needsAuth ? await authUser(request, env, body) : null;
+    if (needsAuth && !who) return json({ ok: false, error: 'bad_initdata' }, 401, cors);
 
     if (path.startsWith('/api/admin/')) {
-      const body = await readJson(request);
-      const who = await authUser(request, env, body);
-      if (!who) return json({ ok: false, error: 'bad_initdata' }, 401, cors);
       if (!who.admin) return json({ ok: false, error: 'forbidden' }, 403, cors);
       if (!kv) return json({ ok: false, error: 'no_storage' }, 500, cors);
 
@@ -150,6 +149,9 @@ export default {
         item.reason = body.reason || null;
         item.decidedAt = Date.now();
         await kv.put('selfie:' + item.id, JSON.stringify(item));
+        await notify(env, item.userId, item.status === 'approved'
+          ? 'Селфи проверено — бейдж «Проверен» в профиле.'
+          : 'Селфи не прошло проверку: ' + (body.reason || 'попробуйте ещё раз с хорошим светом.'));
         return json({ ok: true, status: item.status }, 200, cors);
       }
 
@@ -170,12 +172,158 @@ export default {
         item.action = body.action || null;
         item.decidedAt = Date.now();
         await kv.put('report:' + item.id, JSON.stringify(item));
+        if (item.fromId) await notify(env, item.fromId, 'Жалоба рассмотрена: ' +
+          (body.action === 'block' ? 'пользователь заблокирован.' : body.action === 'warn' ? 'пользователь предупреждён.' : 'нарушений не найдено.'));
         return json({ ok: true, status: item.status }, 200, cors);
       }
 
       return json({ ok: false, error: 'not_found' }, 404, cors);
     }
 
+    if (!kv) return json({ ok: false, error: 'no_storage' }, 500, cors);
+
+    // ---------- мой статус ----------
+    if (path === '/api/me' && request.method === 'GET') {
+      const mine = (await listAll(kv, 'selfie:')).filter(s => s.userId === who.user.id).sort(byNewest);
+      const last = mine[0];
+      const profile = await kv.get('profile:' + who.user.id, 'json');
+      return json({
+        ok: true,
+        verifyStatus: last ? last.status : 'none',
+        reason: last ? last.reason || null : null,
+        profile: profile ? publicProfile(profile) : null,
+      }, 200, cors);
+    }
+
+    // ---------- профиль ----------
+    if (path === '/api/profile' && request.method === 'POST' && body) {
+      const tags = Array.isArray(body.tags) ? body.tags.filter(t => typeof t === 'string').slice(0, 8) : [];
+      const profile = {
+        id: who.user.id,
+        name: String(body.name || who.user.first_name || '').slice(0, 40),
+        age: Number(body.age) || null,
+        gender: body.gender === 'f' ? 'f' : 'm',
+        seeking: ['m', 'f', 'all'].includes(body.seeking) ? body.seeking : 'all',
+        city: String(body.city || 'Минск').slice(0, 40),
+        tags: tags.map(t => t.slice(0, 24)),
+        photo: typeof body.photo === 'string' && body.photo.startsWith('data:image/') ? body.photo : null,
+        username: who.user.username || '',
+        updatedAt: Date.now(),
+      };
+      await kv.put('profile:' + who.user.id, JSON.stringify(profile));
+      return json({ ok: true }, 200, cors);
+    }
+
+    // ---------- лента ----------
+    if (path === '/api/feed' && request.method === 'GET') {
+      const blocked = new Set((await listAll(kv, 'block:')).map(b => b.userId));
+      const all = await listAll(kv, 'profile:');
+      const items = all
+        .filter(p => p.id !== who.user.id && !blocked.has(p.id))
+        .sort(byNewest)
+        .slice(0, 30)
+        .map(publicProfile);
+      return json({ ok: true, items }, 200, cors);
+    }
+
+    // ---------- лайк и мэтч ----------
+    if (path === '/api/like' && request.method === 'POST' && body) {
+      const to = Number(body.toId);
+      if (!to || to === who.user.id) return json({ ok: false, error: 'bad_target' }, 400, cors);
+      if (!(await rateLimit(kv, who.user.id, 60, 'like'))) return json({ ok: false, error: 'slow_down' }, 429, cors);
+      await kv.put('like:' + who.user.id + ':' + to, '1');
+      const mutual = await kv.get('like:' + to + ':' + who.user.id);
+      let matched = false;
+      if (mutual) {
+        matched = true;
+        const key = pairKey(who.user.id, to);
+        await kv.put('match:' + key, JSON.stringify({ a: who.user.id, b: to, at: Date.now() }));
+        await addMatch(kv, who.user.id, to);
+        await addMatch(kv, to, who.user.id);
+        await notify(env, to, 'Взаимно! Откройте «К тебе или ко мне», чтобы написать.');
+      }
+      return json({ ok: true, matched }, 200, cors);
+    }
+
+    if (path === '/api/matches' && request.method === 'GET') {
+      const list = (await kv.get('matches:' + who.user.id, 'json')) || [];
+      const items = [];
+      for (const m of list) {
+        const p = await kv.get('profile:' + m.id, 'json');
+        if (p) items.push({ id: p.id, name: p.name, age: p.age, photo: p.photo || null, at: m.at, tags: p.tags || [] });
+      }
+      return json({ ok: true, items }, 200, cors);
+    }
+
+    // ---------- сообщения ----------
+    if (path === '/api/message' && request.method === 'POST' && body) {
+      const to = Number(body.toId);
+      const text = String(body.text || '').slice(0, 2000).trim();
+      if (!to || !text) return json({ ok: false, error: 'bad_request' }, 400, cors);
+      if (!(await rateLimit(kv, who.user.id, 20, 'msg'))) return json({ ok: false, error: 'slow_down' }, 429, cors);
+      const key = 'chat:' + pairKey(who.user.id, to);
+      const msgs = (await kv.get(key, 'json')) || [];
+      const msg = { from: who.user.id, text, at: Date.now() };
+      msgs.push(msg);
+      await kv.put(key, JSON.stringify(msgs.slice(-200)));
+      await notify(env, to, (who.user.first_name || 'Собеседник') + ': ' + text.slice(0, 120));
+      return json({ ok: true, at: msg.at }, 200, cors);
+    }
+
+    if (path === '/api/messages' && request.method === 'GET') {
+      const peer = Number(url.searchParams.get('peer'));
+      const since = Number(url.searchParams.get('since') || 0);
+      if (!peer) return json({ ok: false, error: 'bad_peer' }, 400, cors);
+      const key = 'chat:' + pairKey(who.user.id, peer);
+      const msgs = ((await kv.get(key, 'json')) || []).filter(m => m.at > since);
+      return json({ ok: true, items: msgs }, 200, cors);
+    }
+
+    // ---------- селфи ----------
+    if (path === '/api/selfie' && request.method === 'POST' && body) {
+      const photo = typeof body.photo === 'string' && body.photo.startsWith('data:image/') ? body.photo : null;
+      if (photo && photo.length > 400000) return json({ ok: false, error: 'photo_too_large' }, 413, cors);
+      const id = 's_' + who.user.id + '_' + Date.now();
+      const item = {
+        id, userId: who.user.id, name: body.name || who.user.first_name || '',
+        username: who.user.username || '', age: Number(body.age) || null,
+        city: body.city || 'Минск', gesture: body.gesture || 'два пальца',
+        photo, status: 'pending', at: Date.now(),
+      };
+      await kv.put('selfie:' + id, JSON.stringify(item));
+      return json({ ok: true, id }, 200, cors);
+    }
+
+    // ---------- жалоба ----------
+    if (path === '/api/report' && request.method === 'POST' && body) {
+      if (!(await rateLimit(kv, who.user.id, 10, 'report'))) return json({ ok: false, error: 'slow_down' }, 429, cors);
+      const id = 'r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      const item = {
+        id, fromId: who.user.id, fromUsername: who.user.username || '',
+        toId: Number(body.toId) || null, toUsername: body.toUsername || '',
+        reason: body.reason || 'Другое', transcript: Array.isArray(body.transcript) ? body.transcript : [],
+        status: 'new', action: null, at: Date.now(),
+      };
+      await kv.put('report:' + id, JSON.stringify(item));
+      await notify(env, env.ADMIN_CHAT_ID || 0, 'Новая жалоба: ' + item.reason + ' на @' + item.toUsername);
+      return json({ ok: true, id }, 200, cors);
+    }
+
+    // ---------- удаление аккаунта ----------
+    if (path === '/api/delete' && request.method === 'POST') {
+      const id = who.user.id;
+      await kv.delete('profile:' + id);
+      await kv.delete('matches:' + id);
+      const likes = await listAll(kv, 'like:' + id + ':');
+      for (const l of likes) { /* значения не нужны, ключи чистим ниже */ }
+      const keys = await kv.list({ prefix: 'like:' });
+      for (const k of keys.keys) {
+        if (k.name.startsWith('like:' + id + ':') || k.name.endsWith(':' + id)) await kv.delete(k.name);
+      }
+      return json({ ok: true }, 200, cors);
+    }
+
     return json({ ok: false, error: 'not_found' }, 404, cors);
   },
 };
+

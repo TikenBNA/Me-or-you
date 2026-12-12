@@ -60,7 +60,7 @@ x0, y0 = MARGIN, 38
 d.rounded_rectangle([x0, y0, x0 + 40, y0 + 40], radius=12, fill=ACCENT)
 d.text((x0 + 7, y0 + 10), "К⇄М", font=f_mark, fill=(255, 255, 255))
 spaced(d, (x0 + 52, y0 + 6), "К ТЕБЕ ИЛИ КО МНЕ", f_word, INK, 2.4)
-d.text((x0 + 52, y0 + 24), "МАКЕТ · V5.6 · МИНСК", font=f_ver, fill=MUTED)
+d.text((x0 + 52, y0 + 24), "МАКЕТ · V5.7 · МИНСК", font=f_ver, fill=MUTED)
 right = "вход через Telegram · проверка подписи · Минск · 18+"
 d.text((W - MARGIN - d.textlength(right, font=f_ver), y0 + 13), right, font=f_ver, fill=MUTED)
 
@@ -114,6 +114,7 @@ d.text((W - MARGIN - d.textlength(r2, font=f_foot), fy - 3), r2, font=f_foot, fi
 
 img.save(OUT, quality=95)
 print("saved", OUT, img.size)
+
 
 
 
