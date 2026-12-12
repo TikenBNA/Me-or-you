@@ -193,6 +193,30 @@ export default {
       doUrl.searchParams.set('uid', String(uid));
       return stub.fetch(new Request(doUrl, request));
     }
+    // ---------- бот поддержки: идеи, баги, партнёрство ----------
+    if (path === '/api/tg-support' && request.method === 'POST') {
+      const secret = request.headers.get('X-Telegram-Bot-Api-Secret-Token') || '';
+      if (!env.SUPPORT_SECRET || secret !== env.SUPPORT_SECRET) {
+        return json({ ok: false, error: 'forbidden' }, 401, cors);
+      }
+      const update = await readJson(request);
+      const msg = update && update.message;
+      if (msg && msg.chat && msg.chat.id) {
+        const from = msg.from || {};
+        const who = from.username ? '@' + from.username : 'id ' + (from.id || '?');
+        const text = String(msg.text || msg.caption || '(без текста)').slice(0, 3000);
+        await notifyAdmin(env, env.KV, 'Обратная связь от ' + who + ':\n' + text);
+        try {
+          await fetch('https://api.telegram.org/bot' + env.SUPPORT_BOT_TOKEN + '/sendMessage', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_id: msg.chat.id, text: 'Спасибо! Сообщение ушло команде проекта. Ответим здесь же, если понадобится.' })
+          });
+        } catch (e) { /* ответ не критичен */ }
+      }
+      return json({ ok: true }, 200, cors);
+    }
+
     // публичные профили, лента, лайки, мэтчи, сообщения — только с подписью
     const needsAuth = path.startsWith('/api/me') || path.startsWith('/api/profile') ||
       path.startsWith('/api/feed') || path.startsWith('/api/like') || path.startsWith('/api/matches') ||
@@ -511,6 +535,7 @@ export class ChatRoom {
 
   async webSocketClose(ws) { try { ws.close(); } catch (e) {} }
 }
+
 
 
 

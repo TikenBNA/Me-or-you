@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="build" content="v7.0-2026-12-13"/>
+<meta name="build" content="v7.1-2026-12-13"/>
 <script>window.KTEM_API = window.KTEM_API || "";</script>
 <meta http-equiv="Cache-Control" content="no-store"/>
-<title>К тебе или ко мне — v7.0 beta</title>
+<title>К тебе или ко мне — v7.1 beta</title>
 <style>
   :root{
     --bg:#0A0810;
@@ -449,6 +449,10 @@
   .legal-text{padding:0 22px 8px}
   .legal-note{margin:14px 22px 0;font-size:10.5px;line-height:1.5;color:var(--dim)}
   .legal-links{padding:0 22px}
+  .contact-row{margin:0 22px 8px;width:calc(100% - 44px);border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);display:flex;align-items:center;gap:10px;padding:12px 14px;color:var(--ink);text-align:left}
+  .contact-row .lbl{flex:1;font-size:13px;font-weight:600}
+  .contact-row .lbl small{display:block;margin-top:3px;font-size:11px;font-weight:400;color:var(--muted)}
+  .contact-arrow{color:#FF5C72;font-size:16px}
   .legal-text h3{margin:16px 0 4px;font-size:13px;font-weight:650;letter-spacing:-.01em}
   .legal-text p{margin:0;font-size:12px;line-height:1.6;color:var(--muted)}
   .chat-gate{margin:2px 22px 14px;padding:14px;border-radius:16px;border:1px solid rgba(255,184,92,.28);background:rgba(255,184,92,.07)}
@@ -769,7 +773,7 @@
       <div class="mark">К⇄М</div>
       <div>
         <div class="brand-name">К ТЕБЕ ИЛИ КО МНЕ</div>
-        <div class="brand-sub">v7.0 beta · Беларусь</div>
+        <div class="brand-sub">v7.1 beta · Беларусь</div>
       </div>
     </div>
     <h1>Один вечер.<br><em>По-честному.</em></h1>
@@ -797,7 +801,7 @@
     <div class="changelog">
       <span class="eyebrow">Что нового в v6.1</span>
       <ul>
-        <li>Соглашение, политика данных и статус beta</li>
+        <li>Обратная связь в отдельном боте</li>
         <li>Админка по Telegram ID</li>
         <li>Модерация фото профилей</li>
         <li>Правила и политика данных</li>
@@ -1431,7 +1435,7 @@ function screenWelcome(){
     </div>
     <div class="welcome-top">
       <div class="wl-brand"><span class="wl-dot">К⇄М</span> 18+</div>
-      <span class="wl-ver">v7.0 beta</span>
+      <span class="wl-ver">v7.1 beta</span>
     </div>
     <h1>К тебе<br>или <span>ко мне</span></h1>
     <p class="lede">Знакомства на один вечер. Совпадение по настроению и границам, место выбираете сразу — без анкет и переписки на неделю.</p>
@@ -1519,6 +1523,46 @@ function screenPrivacy(){
   ]);
 }
 
+function openSupport(topic){
+  const url = 'https://t.me/' + SUPPORT_BOT + '?start=' + encodeURIComponent(topic || 'idea');
+  if(IN_TG && TG && TG.openTelegramLink){ try { TG.openTelegramLink(url); return; } catch(e){} }
+  window.open(url, '_blank');
+}
+
+function screenContact(){
+  const topics = [
+    ['Идея или баг', 'Что улучшить или что сломалось', 'idea'],
+    ['Партнёрство', 'Сотрудничество, реклама, СМИ', 'partners'],
+    ['Вопрос по данным', 'Доступ, исправление, удаление', 'privacy']
+  ];
+  const rows = topics.map(([title, sub, key]) => `
+    <button class="row-item contact-row" data-contact="${key}">
+      <div class="lbl">${esc(title)}<small>${esc(sub)}</small></div>
+      <span class="contact-arrow">→</span>
+    </button>`).join('');
+
+  return `
+  <section class="screen">
+    <div class="topbar">
+      <button class="icon-btn" data-act="to-rules" aria-label="Назад">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="progress"><i style="width:100%"></i></div>
+      <span class="step-label">связь</span>
+    </div>
+    <div class="verify-head" style="padding-top:6px">
+      <span class="eyebrow">beta · тестовый проект</span>
+      <h2>Связаться с командой</h2>
+      <p>Основной бот — только для входа и приложения. Идеи, баги и партнёрство — в отдельный бот поддержки, чтобы не терялись.</p>
+    </div>
+    <div class="rows">${rows}</div>
+    <div class="legal-note">Жалобы на пользователей — кнопкой «Пожаловаться» в чате: так модератор сразу увидит переписку.</div>
+    <div style="padding:14px 22px 26px">
+      <button class="btn btn-primary btn-wide" data-act="support-open" data-topic="idea">Написать в поддержку</button>
+    </div>
+  </section>`;
+}
+
 function screenRules(){
   return `
   <section class="screen">
@@ -1555,11 +1599,12 @@ function screenRules(){
         <h3>Запрещено законом</h3>
         <p>Приложение — не площадка для услуг за деньги и не эскорт. Организация проституции в Беларуси уголовно наказуема; такие профили блокируются.</p>
         <h3>Связь</h3>
-        <p>Вопросы и жалобы — кнопка «Пожаловаться» в чате или сообщение боту.</p>
+        <p>Жалобы — кнопка «Пожаловаться» в чате: модератор сразу увидит переписку. Идеи, баги и партнёрство — кнопка «Связаться с командой».</p>
       </div>
     </div>
     <div style="padding:16px 22px 26px">
       <div class="legal-links">
+        <button class="btn btn-outline btn-wide" data-act="contact" style="margin-bottom:8px">Связаться с командой</button>
         <button class="btn btn-outline btn-wide" data-act="terms">Пользовательское соглашение</button>
         <button class="btn btn-outline btn-wide" data-act="privacy" style="margin-top:8px">Политика обработки данных</button>
       </div>
@@ -2093,6 +2138,7 @@ function screenReg(){
 /* ---------------- admin ---------------- */
 const isRealMode = () => !!(API && IN_TG);
 const CITIES = ['Минск','Брест','Витебск','Гомель','Гродно','Могилёв'];
+const SUPPORT_BOT = 'ktebe_support_bot';
 const ADMIN_USERNAME = 'ladnovac';
 const ADMIN_ID = '869958967';
 
@@ -2714,7 +2760,7 @@ function tgBack(){
 
 /* ---------------- render ---------------- */
 function render(){
-  const map = {welcome:screenWelcome, reg:screenReg, setup:screenSetup, feed:screenFeed, inbox:screenInbox, chats:screenChats, profile:screenProfile, chat:screenChat, verify:screenVerify, admin:screenAdmin, report:screenReport, rules:screenRules, terms:screenTerms, privacy:screenPrivacy};
+  const map = {welcome:screenWelcome, reg:screenReg, setup:screenSetup, feed:screenFeed, inbox:screenInbox, chats:screenChats, profile:screenProfile, chat:screenChat, verify:screenVerify, admin:screenAdmin, report:screenReport, rules:screenRules, terms:screenTerms, privacy:screenPrivacy, contact:screenContact};
   app.innerHTML = (map[state.screen] || screenWelcome)();
   wrap.dataset.chrome = ['feed','inbox','chats','profile'].includes(state.screen) ? 'tabs' : 'none';
 
@@ -2993,6 +3039,9 @@ wrap.addEventListener('click', (e)=>{
     return;
   }
 
+  const contactRow = e.target.closest('[data-contact]');
+  if(contactRow){ openSupport(contactRow.dataset.contact); return; }
+
   const cityBtn = e.target.closest('[data-city]');
   if(cityBtn){ state.city = cityBtn.dataset.city; ME.city = state.city; render(); return; }
 
@@ -3044,6 +3093,8 @@ wrap.addEventListener('click', (e)=>{
   else if(act==='consent'){ state.consent = !state.consent; render(); }
   else if(act==='rules'){ state.screen = 'rules'; render(); }
   else if(act==='terms'){ state.screen = 'terms'; render(); }
+  else if(act==='contact'){ state.screen = 'contact'; render(); }
+  else if(act==='support-open'){ openSupport('idea'); }
   else if(act==='privacy'){ state.screen = 'privacy'; render(); }
   else if(act==='to-rules'){ state.screen = 'rules'; render(); }
   else if(act==='to-welcome'){ go('welcome'); }
@@ -3369,7 +3420,7 @@ function boot(){
     render();
     openSheet(reportSheet(person(p)));
   } else {
-    if(s && ['welcome','setup','feed','inbox','chats','profile','rules','terms','privacy'].includes(s)) state.screen = s;
+    if(s && ['welcome','setup','feed','inbox','chats','profile','rules','terms','privacy','contact'].includes(s)) state.screen = s;
     render();
   }
 
@@ -3429,10 +3480,14 @@ document.querySelectorAll('[data-jump]').forEach(b=>{
 });
 
 boot();
-console.log('%cК тебе или ко мне · build v7.0 beta · Беларусь','color:#FF5C77;font-weight:700;font-size:13px');
+console.log('%cК тебе или ко мне · build v7.1 beta · Беларусь','color:#FF5C77;font-weight:700;font-size:13px');
 </script>
 </body>
 </html>
+
+
+
+
 
 
 
