@@ -25,6 +25,25 @@
 
 Телефона и SMS в сценарии нет вообще. Дальше — профиль вечера и подбор.
 
+## Публикация Mini App в BotFather
+
+Материалы лежат в `assets/`:
+
+- `bot-cover-640x360.png` — обложка карточки приложения;
+- `bot-avatar-640.png` — аватар бота;
+- `botfather.txt` — название, короткое и полное описание, URL.
+
+Шаги:
+
+1. Откройте [@BotFather](https://t.me/BotFather) → `/newapp` → выберите `@to_you_or_to_me_bot`.
+2. Название: «К тебе или ко мне».
+3. Описание — из `assets/botfather.txt` (полное, до 512 символов).
+4. Фото 640×360 — `assets/bot-cover-640x360.png`.
+5. URL приложения — `https://tikenbna.github.io/Me-or-you/`.
+6. Short name — `app`.
+7. Аватар бота: `/setuserpic` → `assets/bot-avatar-640.png`.
+
+После этого ссылка станет `https://t.me/to_you_or_to_me_bot/app`.
 ## CI/CD
 
 Готовый workflow лежит в `worker/github-workflow.yml`: на каждый push прогоняет тесты воркера,
@@ -237,6 +256,7 @@ index.html?s=chat&p=timur        — конкретный диалог
 index.html?s=report&p=timur      — жалоба на пользователя
 index.html?clock=9:41            — фиксированное время в статус-баре
 ```
+
 
 
 
