@@ -69,6 +69,12 @@ await call('/api/admin/photo', { body: { initData: adminInit, id: 3, decision: '
 const feedShown = await call('/api/feed', { initData: anna, method: 'GET' });
 assert.equal(feedShown.json.items[0].photo, PHOTO_B, 'одобренное фото видно');
 
+// --- фильтр по городу ---
+const feedMinsk = await call('/api/feed?city=Минск', { initData: anna, method: 'GET' });
+assert.equal(feedMinsk.json.items.length, 1, 'Минск видит Минск');
+const feedBrest = await call('/api/feed?city=Брест', { initData: anna, method: 'GET' });
+assert.equal(feedBrest.json.items.length, 0, 'в Бресте пусто');
+
 // --- взаимный лайк ---
 const like1 = await call('/api/like', { body: { initData: anna, toId: 3 } });
 assert.equal(like1.json.matched, false, 'первый лайк без ответа');
@@ -139,4 +145,5 @@ assert.equal((await call('/api/feed', { method: 'GET' })).status, 401);
 assert.equal((await call('/api/admin/selfies', { initData: anna, method: 'GET' })).status, 403);
 
 console.log('ok: 22 проверки API пройдено');
+
 

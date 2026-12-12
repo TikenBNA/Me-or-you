@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="build" content="v6.5-2026-12-12"/>
+<meta name="build" content="v6.6-2026-12-13"/>
 <script>window.KTEM_API = window.KTEM_API || "";</script>
 <meta http-equiv="Cache-Control" content="no-store"/>
-<title>К тебе или ко мне — v6.5</title>
+<title>К тебе или ко мне — v6.6</title>
 <style>
   :root{
     --bg:#0A0810;
@@ -761,7 +761,7 @@
       <div class="mark">К⇄М</div>
       <div>
         <div class="brand-name">К ТЕБЕ ИЛИ КО МНЕ</div>
-        <div class="brand-sub">v6.5 · Минск</div>
+        <div class="brand-sub">v6.6 · Беларусь</div>
       </div>
     </div>
     <h1>Один вечер.<br><em>По-честному.</em></h1>
@@ -789,7 +789,7 @@
     <div class="changelog">
       <span class="eyebrow">Что нового в v6.1</span>
       <ul>
-        <li>В Telegram — только настоящие чаты</li>
+        <li>Город: шесть областных центров</li>
         <li>Админка по Telegram ID</li>
         <li>Модерация фото профилей</li>
         <li>Правила и политика данных</li>
@@ -1016,6 +1016,7 @@ const state = {
   verifyRejectReason:'',
   selfiePhoto:null,
   profilePhoto:null,
+  city:'Минск',
   verifyStep:1,
   verifyBusy:false,
   serverPeople:{},
@@ -1128,7 +1129,7 @@ function mapServerPerson(p){
 
 async function loadServerFeed(){
   if(!API || !IN_TG) return;
-  const [feed, matches] = await Promise.all([apiCall('/api/feed'), apiCall('/api/matches')]);
+  const [feed, matches] = await Promise.all([apiCall('/api/feed?city=' + encodeURIComponent(state.city)), apiCall('/api/matches')]);
   const map = {};
   ((feed && feed.items) || []).forEach(raw => { const m = mapServerPerson(raw); map[m.id] = m; });
   state.serverPeople = map;
@@ -1145,7 +1146,7 @@ function publishProfile(){
   if(!API || !IN_TG) return;
   apiCall('/api/profile', { body: {
     name: ME.name, age: ME.age, gender: state.gender, seeking: state.seeking,
-    city: ME.city, tags: [...state.myTags], photo: state.profilePhoto || state.selfiePhoto || null
+    city: state.city, tags: [...state.myTags], photo: state.profilePhoto || state.selfiePhoto || null
   }}).then(() => loadServerFeed());
 }
 
@@ -1359,6 +1360,7 @@ function saveState(){
       place: state.place,
       format: state.format,
       profilePhoto: state.profilePhoto,
+      city: state.city,
       tags: [...state.myTags],
       chats: state.chats,
       decided: [...state.decided],
@@ -1388,6 +1390,7 @@ function applySaved(s){
   if (s.place) state.place = s.place;
   if (s.format) state.format = s.format;
   if (s.profilePhoto) state.profilePhoto = s.profilePhoto;
+  if (s.city) { state.city = s.city; ME.city = s.city; }
   if (Array.isArray(s.tags) && s.tags.length) state.myTags = new Set(s.tags);
   if (s.chats && typeof s.chats === 'object') state.chats = s.chats;
   if (Array.isArray(s.decided)) state.decided = new Set(s.decided);
@@ -1413,7 +1416,7 @@ function screenWelcome(){
     </div>
     <div class="welcome-top">
       <div class="wl-brand"><span class="wl-dot">К⇄М</span> 18+</div>
-      <span class="wl-ver">v6.5 · Минск</span>
+      <span class="wl-ver">v6.6 · Беларусь</span>
     </div>
     <h1>К тебе<br>или <span>ко мне</span></h1>
     <p class="lede">Знакомства на один вечер. Совпадение по настроению и границам, место выбираете сразу — без анкет и переписки на неделю.</p>
@@ -1523,6 +1526,13 @@ function screenSetup(){
         </div>
       </div>
       <div class="sect">
+        <h3>Город</h3>
+        <p class="sub">Областные центры Беларуси</p>
+        <div class="chips">
+          ${CITIES.map(city => `<button class="chip" aria-pressed="${state.city===city}" data-city="${esc(city)}">${esc(city)}</button>`).join('')}
+        </div>
+      </div>
+      <div class="sect">
         <h3>Кто вы и кого ищете</h3>
         <p class="sub">Так мы показываем только тех, кто ищет вас взаимно</p>
         <div class="who-grid">
@@ -1610,7 +1620,7 @@ function screenFeed(){
     <div class="feed-head">
       <div>
         <h2>Сегодня</h2>
-        <p>Минск · ${list.length} ${plural(list.length,'человек свободен','человека свободны','человек свободны')}</p>
+        <p>${esc(state.city)} · ${list.length} ${plural(list.length,'человек свободен','человека свободны','человек свободны')}</p>
       </div>
       <button class="filter ${active?'on':''}" data-act="filters">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
@@ -1999,6 +2009,7 @@ function screenReg(){
 
 /* ---------------- admin ---------------- */
 const isRealMode = () => !!(API && IN_TG);
+const CITIES = ['Минск','Брест','Витебск','Гомель','Гродно','Могилёв'];
 const ADMIN_USERNAME = 'ladnovac';
 const ADMIN_ID = '869958967';
 
@@ -2858,6 +2869,9 @@ wrap.addEventListener('click', (e)=>{
     return;
   }
 
+  const cityBtn = e.target.closest('[data-city]');
+  if(cityBtn){ state.city = cityBtn.dataset.city; ME.city = state.city; render(); return; }
+
   const admTab = e.target.closest('[data-admin-tab]');
   if(admTab){ state.adminFilter = admTab.dataset.adminTab; render(); return; }
 
@@ -3287,10 +3301,13 @@ document.querySelectorAll('[data-jump]').forEach(b=>{
 });
 
 boot();
-console.log('%cК тебе или ко мне · build v6.5 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
+console.log('%cК тебе или ко мне · build v6.6 · Беларусь','color:#FF5C77;font-weight:700;font-size:13px');
 </script>
 </body>
 </html>
+
+
+
 
 
 

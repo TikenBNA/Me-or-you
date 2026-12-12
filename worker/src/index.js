@@ -320,10 +320,11 @@ export default {
 
     // ---------- лента ----------
     if (path === '/api/feed' && request.method === 'GET') {
+      const city = url.searchParams.get('city') || '';
       const blocked = new Set((await listAll(kv, 'block:')).map(b => b.userId));
       const all = await listAll(kv, 'profile:');
       const items = all
-        .filter(p => p.id !== who.user.id && !blocked.has(p.id))
+        .filter(p => p.id !== who.user.id && !blocked.has(p.id) && (!city || p.city === city))
         .sort(byNewest)
         .slice(0, 30)
         .map(publicProfile);
@@ -496,6 +497,7 @@ export class ChatRoom {
 
   async webSocketClose(ws) { try { ws.close(); } catch (e) {} }
 }
+
 
 
 
