@@ -459,6 +459,9 @@ export default {
       const id = who.user.id;
       await kv.delete('profile:' + id);
       await kv.delete('matches:' + id);
+      // селфи удаляем вместе с аккаунтом
+      const mySelfies = (await listAll(kv, 'selfie:')).filter(s => s.userId === id);
+      for (const s of mySelfies) await kv.delete('selfie:' + s.id);
       const likes = await listAll(kv, 'like:' + id + ':');
       for (const l of likes) { /* значения не нужны, ключи чистим ниже */ }
       const keys = await kv.list({ prefix: 'like:' });
@@ -508,6 +511,7 @@ export class ChatRoom {
 
   async webSocketClose(ws) { try { ws.close(); } catch (e) {} }
 }
+
 
 
 

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="build" content="v6.9-2026-12-13"/>
+<meta name="build" content="v7.0-2026-12-13"/>
 <script>window.KTEM_API = window.KTEM_API || "";</script>
 <meta http-equiv="Cache-Control" content="no-store"/>
-<title>К тебе или ко мне — v6.9</title>
+<title>К тебе или ко мне — v7.0 beta</title>
 <style>
   :root{
     --bg:#0A0810;
@@ -447,6 +447,8 @@
   .profile-top .avatar{width:64px;height:64px;font-size:23px;border:1.5px solid rgba(255,255,255,.12)}
   .avatar img{width:100%;height:100%;object-fit:cover;display:block}
   .legal-text{padding:0 22px 8px}
+  .legal-note{margin:14px 22px 0;font-size:10.5px;line-height:1.5;color:var(--dim)}
+  .legal-links{padding:0 22px}
   .legal-text h3{margin:16px 0 4px;font-size:13px;font-weight:650;letter-spacing:-.01em}
   .legal-text p{margin:0;font-size:12px;line-height:1.6;color:var(--muted)}
   .chat-gate{margin:2px 22px 14px;padding:14px;border-radius:16px;border:1px solid rgba(255,184,92,.28);background:rgba(255,184,92,.07)}
@@ -767,7 +769,7 @@
       <div class="mark">К⇄М</div>
       <div>
         <div class="brand-name">К ТЕБЕ ИЛИ КО МНЕ</div>
-        <div class="brand-sub">v6.9 · Беларусь</div>
+        <div class="brand-sub">v7.0 beta · Беларусь</div>
       </div>
     </div>
     <h1>Один вечер.<br><em>По-честному.</em></h1>
@@ -795,7 +797,7 @@
     <div class="changelog">
       <span class="eyebrow">Что нового в v6.1</span>
       <ul>
-        <li>Чаты только после проверки селфи</li>
+        <li>Соглашение, политика данных и статус beta</li>
         <li>Админка по Telegram ID</li>
         <li>Модерация фото профилей</li>
         <li>Правила и политика данных</li>
@@ -1429,7 +1431,7 @@ function screenWelcome(){
     </div>
     <div class="welcome-top">
       <div class="wl-brand"><span class="wl-dot">К⇄М</span> 18+</div>
-      <span class="wl-ver">v6.9 · Беларусь</span>
+      <span class="wl-ver">v7.0 beta</span>
     </div>
     <h1>К тебе<br>или <span>ко мне</span></h1>
     <p class="lede">Знакомства на один вечер. Совпадение по настроению и границам, место выбираете сразу — без анкет и переписки на неделю.</p>
@@ -1456,9 +1458,65 @@ function screenWelcome(){
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
       </button>
       <button class="btn btn-ghost" data-act="rules">Правила и безопасность</button>
-      <div class="legal">Встречи только по обоюдному согласию. Возраст подтверждается при регистрации.</div>
+      <div class="legal">beta · тестовый проект, не компания. Встречи только по обоюдному согласию.</div>
     </div>
   </section>`;
+}
+
+function legalDoc(title, intro, sections){
+  return `
+  <section class="screen">
+    <div class="topbar">
+      <button class="icon-btn" data-act="to-rules" aria-label="Назад">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="progress"><i style="width:100%"></i></div>
+      <span class="step-label">документ</span>
+    </div>
+    <div class="scroll">
+      <div class="verify-head" style="padding-top:6px">
+        <span class="eyebrow">beta · тестовый проект</span>
+        <h2>${esc(title)}</h2>
+        <p>${esc(intro)}</p>
+      </div>
+      <div class="legal-text">
+        ${sections.map(([h, t]) => `<h3>${esc(h)}</h3><p>${esc(t)}</p>`).join('')}
+      </div>
+      <div class="legal-note">Редакция от 13.12.2026. Проект тестовый, не является компанией. Документ не заменяет юридическую проверку.</div>
+    </div>
+    <div style="padding:14px 22px 26px">
+      <button class="btn btn-primary btn-wide" data-act="to-rules">Понятно</button>
+    </div>
+  </section>`;
+}
+
+function screenTerms(){
+  return legalDoc('Пользовательское соглашение', 'Правила, на которых работает проект.', [
+    ['О проекте', '«К тебе или ко мне» — тестовый проект для знакомств на стадии beta. Мы не компания и не зарегистрированный сервис. Проект работает «как есть» и может меняться или закрыться.'],
+    ['18+', 'Пользуются только совершеннолетние. Возраст подтверждается датой рождения и селфи.'],
+    ['Аккаунт', 'Вход через Telegram, без номера и пароля. Один человек — один аккаунт. Удалить аккаунт можно в профиле.'],
+    ['Как работает', 'Вы указываете город, кого ищете и настроение вечера. При взаимном интересе открывается чат — только после проверки селфи. Фото видны после мэтча и проверки.'],
+    ['Запрещено', 'Услуги за деньги и эскорт, общение с несовершеннолетними, оскорбления и угрозы, чужие фото, спам, обход блокировок.'],
+    ['Модерация', 'Жалобы рассматривает модератор, обычно до 24 часов. За нарушение — предупреждение или блокировка.'],
+    ['Ответственность', 'Проект не отвечает за поведение участников и последствия встреч. Встречи — ваша ответственность и только по обоюдному согласию.'],
+    ['Изменения', 'Соглашение может меняться, актуальная версия всегда в приложении.'],
+    ['Контакты', 'Бот проекта: @to_you_or_to_me_bot.']
+  ]);
+}
+
+function screenPrivacy(){
+  return legalDoc('Политика обработки данных', 'Какие данные проект собирает и что с ними делает.', [
+    ['Кто оператор', 'Проект «К тебе или ко мне» — тестовый проект, не юридическое лицо. Связь — через бота @to_you_or_to_me_bot.'],
+    ['Какие данные', 'Telegram id, имя, никнейм, возраст, пол, кого ищете, город, интересы, фото профиля, селфи для проверки, переписка и жалобы. Телефон, адрес и геолокацию не запрашиваем.'],
+    ['Зачем', 'Подбор людей, взаимный интерес, чат после проверки, модерация и защита от спама. Для рекламы не используем и данные не продаём.'],
+    ['Основание', 'Ваше согласие — отметка «Принимаю правила и обработку данных». Отозвать можно удалением аккаунта.'],
+    ['Где храним', 'На серверах Cloudflare (США и ЕС). Это трансграничная передача персональных данных за пределы Беларуси — на неё вы даёте согласие.'],
+    ['Сроки', 'Профиль и переписка — до удаления аккаунта. Селфи — до 30 дней после решения модератора. Жалобы — до 12 месяцев. Счётчики — до 90 дней.'],
+    ['Права', 'Узнать, исправить, удалить данные и отозвать согласие. Удаление — кнопкой в профиле.'],
+    ['Безопасность', 'Доступ к серверу только по подписи Telegram. Фото и переписка не публикуются. Админка — только у модератора.'],
+    ['Дети', 'Проект не для лиц младше 18 лет. Такие аккаунты блокируются, данные удаляются.'],
+    ['Контакты', 'Бот проекта: @to_you_or_to_me_bot.']
+  ]);
 }
 
 function screenRules(){
@@ -1478,6 +1536,8 @@ function screenRules(){
         <p>Коротко и без юридического тумана.</p>
       </div>
       <div class="legal-text">
+        <h3>О проекте</h3>
+        <p>Это тестовый проект на стадии beta. Мы не компания и не зарегистрированный сервис — приложение создано для проверки идеи и может меняться.</p>
         <h3>Кто может пользоваться</h3>
         <p>Только 18+. Возраст подтверждается датой рождения, а после регистрации — селфи с жестом.</p>
         <h3>Что мы храним</h3>
@@ -1499,7 +1559,11 @@ function screenRules(){
       </div>
     </div>
     <div style="padding:16px 22px 26px">
-      <button class="btn btn-primary btn-wide" data-act="to-welcome">Понятно</button>
+      <div class="legal-links">
+        <button class="btn btn-outline btn-wide" data-act="terms">Пользовательское соглашение</button>
+        <button class="btn btn-outline btn-wide" data-act="privacy" style="margin-top:8px">Политика обработки данных</button>
+      </div>
+      <button class="btn btn-primary btn-wide" data-act="to-welcome" style="margin-top:8px">Понятно</button>
     </div>
   </section>`;
 }
@@ -2650,7 +2714,7 @@ function tgBack(){
 
 /* ---------------- render ---------------- */
 function render(){
-  const map = {welcome:screenWelcome, reg:screenReg, setup:screenSetup, feed:screenFeed, inbox:screenInbox, chats:screenChats, profile:screenProfile, chat:screenChat, verify:screenVerify, admin:screenAdmin, report:screenReport, rules:screenRules};
+  const map = {welcome:screenWelcome, reg:screenReg, setup:screenSetup, feed:screenFeed, inbox:screenInbox, chats:screenChats, profile:screenProfile, chat:screenChat, verify:screenVerify, admin:screenAdmin, report:screenReport, rules:screenRules, terms:screenTerms, privacy:screenPrivacy};
   app.innerHTML = (map[state.screen] || screenWelcome)();
   wrap.dataset.chrome = ['feed','inbox','chats','profile'].includes(state.screen) ? 'tabs' : 'none';
 
@@ -2979,6 +3043,9 @@ wrap.addEventListener('click', (e)=>{
   }
   else if(act==='consent'){ state.consent = !state.consent; render(); }
   else if(act==='rules'){ state.screen = 'rules'; render(); }
+  else if(act==='terms'){ state.screen = 'terms'; render(); }
+  else if(act==='privacy'){ state.screen = 'privacy'; render(); }
+  else if(act==='to-rules'){ state.screen = 'rules'; render(); }
   else if(act==='to-welcome'){ go('welcome'); }
   else if(act==='back'){ state.screen='welcome'; render(); }
   else if(act==='to-feed'){ if(state.screen==='setup') publishProfile(); state.screen='feed'; render(); loadServerFeed(); }
@@ -3302,7 +3369,7 @@ function boot(){
     render();
     openSheet(reportSheet(person(p)));
   } else {
-    if(s && ['welcome','setup','feed','inbox','chats','profile','rules'].includes(s)) state.screen = s;
+    if(s && ['welcome','setup','feed','inbox','chats','profile','rules','terms','privacy'].includes(s)) state.screen = s;
     render();
   }
 
@@ -3362,10 +3429,13 @@ document.querySelectorAll('[data-jump]').forEach(b=>{
 });
 
 boot();
-console.log('%cК тебе или ко мне · build v6.9 · Беларусь','color:#FF5C77;font-weight:700;font-size:13px');
+console.log('%cК тебе или ко мне · build v7.0 beta · Беларусь','color:#FF5C77;font-weight:700;font-size:13px');
 </script>
 </body>
 </html>
+
+
+
 
 
 
