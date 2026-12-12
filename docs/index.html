@@ -1,12 +1,12 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="build" content="v5.3-2026-12-12"/>
+<meta name="build" content="v5.4-2026-12-12"/>
 <script>window.KTEM_API = window.KTEM_API || "";</script>
 <meta http-equiv="Cache-Control" content="no-store"/>
-<title>К тебе или ко мне — макет v5.3</title>
+<title>К тебе или ко мне — макет v5.4</title>
 <style>
   :root{
     --bg:#0A0810;
@@ -671,6 +671,21 @@
   .selfie .guide{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:52%;height:44%;border:2px dashed rgba(255,255,255,.35);border-radius:50%}
   .selfie .stamp{position:absolute;left:12px;bottom:12px;font-size:10px;font-weight:600;color:#fff;background:rgba(10,8,16,.55);border:1px solid rgba(255,255,255,.18);padding:5px 9px;border-radius:999px}
   .admin-reasons{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 16px}
+  .report-head{padding:0 22px}
+  .report-head h2{font-size:24px;letter-spacing:-.04em;margin:0 0 6px;font-weight:730;line-height:1.12}
+  .report-meta{font-size:11.5px;color:var(--muted);line-height:1.55;margin:0}
+  .report-meta b{color:var(--ink);font-weight:600}
+  .report-state{border-radius:14px;padding:11px 14px;margin:14px 22px 0;font-size:11.5px;line-height:1.5}
+  .report-state.ok{background:rgba(121,210,166,.1);border:1px solid rgba(121,210,166,.26);color:#8FE0B8}
+  .report-state.dim{background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--muted)}
+  .transcript-label{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);font-weight:700;margin:18px 22px 8px}
+  .transcript{
+    display:flex;flex-direction:column;gap:8px;margin:0 22px;padding:14px;border-radius:16px;
+    background:rgba(255,255,255,.03);border:1px solid var(--line);max-height:330px;overflow-y:auto;scrollbar-width:none
+  }
+  .transcript::-webkit-scrollbar{display:none}
+  .transcript .bubble{max-width:86%;font-size:12.5px;padding:9px 12px}
+  .report-actions{display:flex;flex-direction:column;gap:8px;padding:14px 22px 26px}
 
   /* ================= toast ================= */
   .toast{
@@ -725,7 +740,7 @@
       <div class="mark">К⇄М</div>
       <div>
         <div class="brand-name">К ТЕБЕ ИЛИ КО МНЕ</div>
-        <div class="brand-sub">макет · v5.3 · Минск</div>
+        <div class="brand-sub">макет · v5.4 · Минск</div>
       </div>
     </div>
     <h1>Один вечер.<br><em>По-честному.</em></h1>
@@ -751,15 +766,15 @@
       <button data-jump="reset">Сбросить</button>
     </div>
     <div class="changelog">
-      <span class="eyebrow">Что нового в v5.3</span>
+      <span class="eyebrow">Что нового в v5.4</span>
       <ul>
-        <li>Админка модерации селфи для @LadnoVac</li>
-        <li>Селфи уходят на проверку, а не одобряются сами</li>
+        <li>Жалобы в админке: переписка и блокировка</li>
+        <li>Селфи на проверке у @LadnoVac</li>
         <li>Проверка даты рождения: строго 18+</li>
         <li>Вход через Telegram — без номера</li>
         <li>Минск</li>
       </ul>
-      <div class="build">сборка v5.3 · 12.12.2026</div>
+      <div class="build">сборка v5.4 · 12.12.2026</div>
     </div>
     <p class="hint">Данные локальные, ничего не отправляется. Демо-профили вымышлены. 18+</p>
   </aside>
@@ -983,6 +998,9 @@ const state = {
   verifyBusy:false,
   adminItems:[],
   adminFilter:'pending',
+  adminMode:'selfie',
+  reports:[],
+  currentReport:null,
   adminCurrent:null,
   adminRejectMode:false,
   rejectReason:'',
@@ -1216,7 +1234,7 @@ function screenWelcome(){
     </div>
     <div class="welcome-top">
       <div class="wl-brand"><span class="wl-dot">К⇄М</span> 18+</div>
-      <span class="wl-ver">v5.3 · Минск</span>
+      <span class="wl-ver">v5.4 · Минск</span>
     </div>
     <h1>К тебе<br>или <span>ко мне</span></h1>
     <p class="lede">Знакомства на один вечер. Совпадение по настроению и границам, место выбираете сразу — без анкет и переписки на неделю.</p>
@@ -1771,6 +1789,31 @@ function seedAdmin(){
   ];
 }
 
+function seedReports(){
+  if(state.reports.length) return;
+  const now = Date.now();
+  state.reports = [
+    { id:'r1', from:{name:'Настя', username:'nastya_m'}, to:{name:'Тимур', username:'timur'}, personId:'timur',
+      reason:'Не пришёл на встречу', at: now - 40*60000, status:'new', action:null,
+      transcript:[
+        { who:'them', text:'Привет. Подтверждаешь сегодня в 21:00?' },
+        { who:'me', text:'Да, буду. Скинь адрес.' },
+        { who:'them', text:'Скинул в личку. Жду.' },
+        { who:'me', text:'Я на месте уже 20 минут. Ты где?' },
+        { who:'me', text:'Прошло полтора часа. Напиши, если что-то случилось.' }
+      ] },
+    { id:'r2', from:{name:'Даша', username:'dasha_k'}, to:{name:'Марк', username:'mark'}, personId:'mark',
+      reason:'Оскорбления или угрозы', at: now - 3*3600000, status:'new', action:null,
+      transcript:[
+        { who:'them', text:'Ты долго собираешься?' },
+        { who:'me', text:'Буду через 15 минут, пробки.' },
+        { who:'them', text:'Могла бы и раньше думать. Не трать моё время.' },
+        { who:'me', text:'Давай без этого. Я не приеду.' },
+        { who:'them', text:'Ну и катись.' }
+      ] }
+  ];
+}
+
 function agoText(ts){
   const m = Math.max(0, Math.round((Date.now() - ts) / 60000));
   if(m < 1) return 'только что';
@@ -1805,6 +1848,51 @@ function screenAdmin(){
   if(!isAdmin()) return adminGate();
   const items = state.adminItems;
   const cnt = (s) => items.filter(i => i.status === s).length;
+  const reports = state.reports;
+  const newReports = reports.filter(r => r.status === 'new').length;
+
+  const modeSwitch = `
+    <div class="admin-tabs" style="padding-bottom:10px">
+      <button aria-pressed="${state.adminMode==='selfie'}" data-admin-mode="selfie">Селфи<b>${cnt('pending')}</b></button>
+      <button aria-pressed="${state.adminMode==='reports'}" data-admin-mode="reports">Жалобы<b>${newReports}</b></button>
+    </div>`;
+
+  if(state.adminMode === 'reports'){
+    const cards = reports.slice().sort((a,b)=>b.at-a.at).map(r => `
+      <button class="admin-item" data-report="${r.id}">
+        <span class="admin-thumb" style="--a:#5A3B4A;--b:#221019"><span>${esc((r.to.name || '?')[0])}</span></span>
+        <span class="admin-who">
+          <b>Жалоба на ${esc(r.to.name)}</b>
+          <span>${esc(r.reason)} · от @${esc(r.from.username)} · ${agoText(r.at)}</span>
+        </span>
+        <span class="admin-status ${r.status==='new'?'pending':r.status==='resolved'?'approved':'rejected'}">${
+          r.status==='new'?'новая':r.status==='resolved'?'решена':'отклонена'}</span>
+      </button>`).join('');
+
+    return `
+    <section class="screen">
+      <div class="topbar">
+        <button class="icon-btn" data-act="back-profile" aria-label="Назад">
+          <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <div class="progress"><i style="width:100%"></i></div>
+        <span class="step-label">модерация</span>
+      </div>
+      <div class="admin-head">
+        <div>
+          <h2>Жалобы</h2>
+          <p>${newReports} ${plural(newReports,'новая жалоба','новые жалобы','новых жалоб')} · откройте, чтобы прочитать переписку</p>
+        </div>
+        <span class="admin-badge">@LadnoVac</span>
+      </div>
+      ${modeSwitch}
+      <div class="scroll" style="padding-top:2px">
+        ${reports.length ? `<div class="admin-list">${cards}</div>` : `<div class="admin-empty">Жалоб нет.</div>`}
+        <div style="height:14px"></div>
+      </div>
+    </section>`;
+  }
+
   const list = items.filter(i => i.status === state.adminFilter);
   const tabs = [
     ['pending', 'На проверке', cnt('pending')],
@@ -1838,11 +1926,50 @@ function screenAdmin(){
       </div>
       <span class="admin-badge">@LadnoVac</span>
     </div>
+    ${modeSwitch}
     <div class="admin-tabs">${tabs}</div>
     <div class="scroll" style="padding-top:2px">
       ${list.length ? `<div class="admin-list">${cards}</div>` : `<div class="admin-empty">Здесь пусто.<br>Новые селфи появятся во вкладке «На проверке».</div>`}
       <div style="height:14px"></div>
     </div>
+  </section>`;
+}
+
+function screenReport(){
+  if(!isAdmin()) return adminGate();
+  const r = state.reports.find(x => x.id === state.currentReport);
+  if(!r) return screenAdmin();
+  const done = r.status !== 'new';
+  return `
+  <section class="screen">
+    <div class="topbar">
+      <button class="icon-btn" data-act="back-admin" aria-label="Назад">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="progress"><i style="width:100%"></i></div>
+      <span class="step-label">жалоба</span>
+    </div>
+    <div class="scroll" style="padding-top:4px">
+      <div class="report-head">
+        <h2>${esc(r.reason)}</h2>
+        <p class="report-meta">от <b>@${esc(r.from.username)}</b> на <b>@${esc(r.to.username)}</b> · ${agoText(r.at)}</p>
+      </div>
+      ${done ? `<div class="report-state ${r.status==='resolved'?'ok':'dim'}">${
+        r.status==='resolved'
+          ? (r.action === 'block' ? 'Пользователь заблокирован по жалобе' : 'Отправлено предупреждение')
+          : 'Жалоба отклонена модератором'}</div>` : ''}
+      <div class="transcript-label">переписка · ${r.transcript.length} сообщений</div>
+      <div class="transcript">
+        ${r.transcript.map(m => `<div class="bubble ${m.who==='me'?'me':'them'}">${esc(m.text)}</div>`).join('')}
+      </div>
+      <div style="height:14px"></div>
+    </div>
+    ${done ? '' : `
+    <div class="report-actions">
+      <button class="btn btn-primary btn-wide" data-act="report-block">Заблокировать @${esc(r.to.username)}</button>
+      <button class="btn btn-outline btn-wide" data-act="report-warn">Предупредить</button>
+      <button class="btn btn-ghost btn-wide" data-act="report-dismiss">Отклонить жалобу</button>
+    </div>`}
   </section>`;
 }
 
@@ -1876,6 +2003,26 @@ function adminSheet(it){
       <button class="btn btn-outline btn-wide" style="margin-top:8px" data-act="admin-reject-open">Отклонить</button>
     `}
   </div>`;
+}
+
+function decideReport(action){
+  const r = state.reports.find(x => x.id === state.currentReport);
+  if(!r) return;
+  r.action = action;
+  if(action === 'block'){
+    r.status = 'resolved';
+    if(r.personId){ state.blocked.add(r.personId); delete state.chats[r.personId]; }
+    toast(`@${r.to.username} заблокирован`);
+  } else if(action === 'warn'){
+    r.status = 'resolved';
+    toast(`Предупреждение отправлено @${r.to.username}`);
+  } else {
+    r.status = 'dismissed';
+    toast('Жалоба отклонена');
+  }
+  state.currentReport = null;
+  state.adminMode = 'reports';
+  go('admin');
 }
 
 function openAdminItem(id){
@@ -2058,7 +2205,7 @@ function tgBack(){
 
 /* ---------------- render ---------------- */
 function render(){
-  const map = {welcome:screenWelcome, reg:screenReg, setup:screenSetup, feed:screenFeed, inbox:screenInbox, chats:screenChats, profile:screenProfile, chat:screenChat, verify:screenVerify, admin:screenAdmin};
+  const map = {welcome:screenWelcome, reg:screenReg, setup:screenSetup, feed:screenFeed, inbox:screenInbox, chats:screenChats, profile:screenProfile, chat:screenChat, verify:screenVerify, admin:screenAdmin, report:screenReport};
   app.innerHTML = (map[state.screen] || screenWelcome)();
   wrap.dataset.chrome = ['feed','inbox','chats','profile'].includes(state.screen) ? 'tabs' : 'none';
 
@@ -2275,6 +2422,12 @@ wrap.addEventListener('click', (e)=>{
   const admTab = e.target.closest('[data-admin-tab]');
   if(admTab){ state.adminFilter = admTab.dataset.adminTab; render(); return; }
 
+  const admMode = e.target.closest('[data-admin-mode]');
+  if(admMode){ state.adminMode = admMode.dataset.adminMode; render(); return; }
+
+  const repTicket = e.target.closest('[data-report]');
+  if(repTicket){ state.currentReport = repTicket.dataset.report; go('report'); return; }
+
   const admItem = e.target.closest('[data-admin]');
   if(admItem){ openAdminItem(admItem.dataset.admin); return; }
 
@@ -2312,6 +2465,10 @@ wrap.addEventListener('click', (e)=>{
   else if(act==='like'){ const top=$('#topCard'); if(top){ tgHaptic('medium'); like(top.dataset.pid); } }
   else if(act==='skip'){ const top=$('#topCard'); if(top){ tgHaptic('light'); skip(top.dataset.pid); } }
   else if(act==='back-profile'){ go('profile'); }
+  else if(act==='back-admin'){ state.currentReport = null; state.adminMode = 'reports'; go('admin'); }
+  else if(act==='report-block'){ decideReport('block'); }
+  else if(act==='report-warn'){ decideReport('warn'); }
+  else if(act==='report-dismiss'){ decideReport('dismiss'); }
   else if(act==='admin'){ go('admin'); }
   else if(act==='admin-demo'){ state.demoAdmin = true; render(); }
   else if(act==='admin-approve'){ decideAdmin(state.adminCurrent, 'approved'); }
@@ -2397,7 +2554,28 @@ wrap.addEventListener('click', (e)=>{
   else if(act==='report'){ state.reportReason = null; openSheet(reportSheet(person(state.active))); }
   else if(act==='block'){ openSheet(blockSheet(person(state.active))); }
   else if(act==='confirm-block'){ blockUser(state.active); }
-  else if(act==='send-report'){ closeSheet(); toast('Жалоба отправлена · проверим за 24 часа'); }
+  else if(act==='send-report'){
+    const id = state.active;
+    const p = person(id);
+    const c = state.chats[id];
+    if(p && c){
+      const transcript = c.msgs.filter(m => m.who !== 'sys').slice(-8).map(m => ({ who: m.who, text: m.text }));
+      state.reports.unshift({
+        id: 'r' + Date.now(),
+        from: { name: ME.name, username: (state.tgUser && state.tgUser.username) || 'you' },
+        to: { name: p.name, username: p.username || p.id },
+        personId: p.id,
+        reason: state.reportReason || 'Другое',
+        at: Date.now(),
+        status: 'new',
+        action: null,
+        transcript: transcript.length ? transcript : [{ who: 'them', text: 'Сообщений в чате пока нет' }]
+      });
+    }
+    state.reportReason = null;
+    closeSheet();
+    toast('Жалоба отправлена · модератор увидит переписку');
+  }
   else if(act==='apply-filters'){ closeSheet(); render(); }
   else if(act==='reset-filters'){
     state.filters = { dist:5, age:'all', place:'any', verified:false };
@@ -2519,6 +2697,7 @@ function boot(){
   // сохранённый профиль важнее того, что пришло из Telegram
   applySaved(loadState());
   seedAdmin();
+  seedReports();
 
   // демо-диалоги
   if(person('mark')){
@@ -2567,6 +2746,12 @@ function boot(){
     render();
     const item = params.get('item');
     if(item) setTimeout(() => openAdminItem(item), 60);
+  } else if(s==='adminreport'){
+    state.adminMode = 'reports';
+    state.screen = 'admin';
+    render();
+    const rid = params.get('id');
+    if(rid){ state.currentReport = rid; go('report'); }
   } else if(s==='report' && p && person(p)){
     ensureChat(p);
     state.active = p;
@@ -2632,10 +2817,11 @@ document.querySelectorAll('[data-jump]').forEach(b=>{
 });
 
 boot();
-console.log('%cК тебе или ко мне · build v5.3 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
+console.log('%cК тебе или ко мне · build v5.4 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
 </script>
 </body>
 </html>
+
 
 
 
