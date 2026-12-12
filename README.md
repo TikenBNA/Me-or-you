@@ -27,8 +27,14 @@
 
 ## CI/CD
 
-`.github/workflows/worker.yml` — на каждый push прогоняет тесты воркера, а на `main`
-деплоит его в Cloudflare и проверяет `/api/health`.
+Готовый workflow лежит в `worker/github-workflow.yml`: на каждый push прогоняет тесты воркера,
+а на `main` деплоит его в Cloudflare и проверяет `/api/health`.
+
+Включить (2 минуты):
+
+1. Скопируйте `worker/github-workflow.yml` в `.github/workflows/worker.yml` через веб-интерфейс
+   GitHub (или дайте токену право `workflow` — тогда файл закоммичу я).
+2. Добавьте секреты репозитория: `CLOUDFLARE_API_TOKEN` и `CLOUDFLARE_ACCOUNT_ID`.
 
 Чтобы включить деплой из Actions, добавьте в репозиторий два секрета
 (Settings → Secrets and variables → Actions):
@@ -231,6 +237,7 @@ index.html?s=chat&p=timur        — конкретный диалог
 index.html?s=report&p=timur      — жалоба на пользователя
 index.html?clock=9:41            — фиксированное время в статус-баре
 ```
+
 
 
 
