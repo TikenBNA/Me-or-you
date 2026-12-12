@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="build" content="v5.8-2026-12-12"/>
+<meta name="build" content="v5.9-2026-12-12"/>
 <script>window.KTEM_API = "https://ktebe-api.tikenbna.workers.dev";</script>
 <meta http-equiv="Cache-Control" content="no-store"/>
-<title>К тебе или ко мне — макет v5.8</title>
+<title>К тебе или ко мне — макет v5.9</title>
 <style>
   :root{
     --bg:#0A0810;
@@ -446,6 +446,9 @@
   .profile-top{display:flex;align-items:center;gap:14px;padding:6px 22px 16px}
   .profile-top .avatar{width:64px;height:64px;font-size:23px;border:1.5px solid rgba(255,255,255,.12)}
   .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+  .legal-text{padding:0 22px 8px}
+  .legal-text h3{margin:16px 0 4px;font-size:13px;font-weight:650;letter-spacing:-.01em}
+  .legal-text p{margin:0;font-size:12px;line-height:1.6;color:var(--muted)}
   .photo-row{display:flex;align-items:center;gap:12px;margin:2px 22px 16px}
   .photo-pick{
     width:64px;height:64px;flex:0 0 auto;border-radius:20px;overflow:hidden;cursor:pointer;
@@ -755,7 +758,7 @@
       <div class="mark">К⇄М</div>
       <div>
         <div class="brand-name">К ТЕБЕ ИЛИ КО МНЕ</div>
-        <div class="brand-sub">макет · v5.8 · Минск</div>
+        <div class="brand-sub">макет · v5.9 · Минск</div>
       </div>
     </div>
     <h1>Один вечер.<br><em>По-честному.</em></h1>
@@ -781,15 +784,15 @@
       <button data-jump="reset">Сбросить</button>
     </div>
     <div class="changelog">
-      <span class="eyebrow">Что нового в v5.8</span>
+      <span class="eyebrow">Что нового в v5.9</span>
       <ul>
-        <li>Фото профиля: видно после мэтча</li>
-        <li>Живые чаты между реальными людьми</li>
-        <li>Заявки и жалобы приходят админу в бот</li>
-        <li>Лента и взаимные лайки на сервере</li>
+        <li>Модерация фото профилей</li>
+        <li>Правила и политика данных</li>
+        <li>Фото видно после мэтча</li>
+        <li>Живые чаты и уведомления</li>
         <li>Удаление аккаунта</li>
       </ul>
-      <div class="build">сборка v5.8 · 12.12.2026</div>
+      <div class="build">сборка v5.9 · 12.12.2026</div>
     </div>
     <p class="hint">Данные локальные, ничего не отправляется. Демо-профили вымышлены. 18+</p>
   </aside>
@@ -1017,6 +1020,8 @@ const state = {
   adminItems:[],
   adminFilter:'pending',
   adminMode:'selfie',
+  adminPhotos:[],
+  adminPhoto:null,
   reports:[],
   currentReport:null,
   adminCurrent:null,
@@ -1095,6 +1100,8 @@ async function syncFromServer(){
     if(pending) state.adminItems = [
       ...(pending.items || []), ...((approved && approved.items) || []), ...((rejected && rejected.items) || [])
     ].map(mapServerSelfie);
+    const photos = await apiCall('/api/admin/photos');
+    if(photos) state.adminPhotos = photos.items || [];
     const rep = await apiCall('/api/admin/reports');
     if(rep) state.reports = (rep.items || []).map(mapServerReport);
   }
@@ -1372,7 +1379,7 @@ function screenWelcome(){
     </div>
     <div class="welcome-top">
       <div class="wl-brand"><span class="wl-dot">К⇄М</span> 18+</div>
-      <span class="wl-ver">v5.8 · Минск</span>
+      <span class="wl-ver">v5.9 · Минск</span>
     </div>
     <h1>К тебе<br>или <span>ко мне</span></h1>
     <p class="lede">Знакомства на один вечер. Совпадение по настроению и границам, место выбираете сразу — без анкет и переписки на неделю.</p>
@@ -1396,6 +1403,45 @@ function screenWelcome(){
       </button>
       <button class="btn btn-ghost" data-act="rules">Правила и безопасность</button>
       <div class="legal">Встречи только по обоюдному согласию. Возраст подтверждается при регистрации.</div>
+    </div>
+  </section>`;
+}
+
+function screenRules(){
+  return `
+  <section class="screen">
+    <div class="topbar">
+      <button class="icon-btn" data-act="to-welcome" aria-label="Назад">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="progress"><i style="width:100%"></i></div>
+      <span class="step-label">правила</span>
+    </div>
+    <div class="scroll">
+      <div class="verify-head" style="padding-top:6px">
+        <span class="eyebrow">18+</span>
+        <h2>Правила и данные</h2>
+        <p>Коротко и без юридического тумана.</p>
+      </div>
+      <div class="legal-text">
+        <h3>Кто может пользоваться</h3>
+        <p>Только 18+. Возраст подтверждается датой рождения, а после регистрации — селфи с жестом.</p>
+        <h3>Что мы храним</h3>
+        <p>Telegram-id, имя, возраст, город, теги, фото и переписку. Номер телефона не запрашиваем.</p>
+        <h3>Кто видит фото</h3>
+        <p>Фото профиля — только после взаимного мэтча и после проверки модератором. Селфи для проверки видит только модератор.</p>
+        <h3>Модерация</h3>
+        <p>Жалобы рассматривает модератор. За оскорбления, угрозы и обман — блокировка без предупреждения.</p>
+        <h3>Удаление</h3>
+        <p>Профиль и мэтчи удаляются кнопкой в профиле. Переписка остаётся у собеседника — учитывайте это.</p>
+        <h3>Чего нельзя</h3>
+        <p>Публиковать чужие фото, предлагать услуги за деньги, писать несовершеннолетним, присылать интимные фото без согласия.</p>
+        <h3>Связь</h3>
+        <p>Вопросы и жалобы — кнопка «Пожаловаться» в чате или сообщение боту.</p>
+      </div>
+    </div>
+    <div style="padding:16px 22px 26px">
+      <button class="btn btn-primary btn-wide" data-act="to-welcome">Понятно</button>
     </div>
   </section>`;
 }
@@ -2003,7 +2049,44 @@ function screenAdmin(){
     <div class="admin-tabs" style="padding-bottom:10px">
       <button aria-pressed="${state.adminMode==='selfie'}" data-admin-mode="selfie">Селфи<b>${cnt('pending')}</b></button>
       <button aria-pressed="${state.adminMode==='reports'}" data-admin-mode="reports">Жалобы<b>${newReports}</b></button>
+      <button aria-pressed="${state.adminMode==='photos'}" data-admin-mode="photos">Фото<b>${(state.adminPhotos||[]).length}</b></button>
     </div>`;
+
+  if(state.adminMode === 'photos'){
+    const photos = state.adminPhotos || [];
+    const cards = photos.map(ph => `
+      <button class="admin-item" data-photo="${ph.id}">
+        <span class="admin-thumb"><img src="${ph.photo}" alt=""/></span>
+        <span class="admin-who">
+          <b>${esc(ph.name || 'Без имени')}, ${ph.age || '—'}</b>
+          <span>@${esc(ph.username || 'user')} · фото профиля · ${agoText(ph.at)}</span>
+        </span>
+        <span class="admin-status pending">на проверке</span>
+      </button>`).join('');
+
+    return `
+    <section class="screen">
+      <div class="topbar">
+        <button class="icon-btn" data-act="back-profile" aria-label="Назад">
+          <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <div class="progress"><i style="width:100%"></i></div>
+        <span class="step-label">модерация</span>
+      </div>
+      <div class="admin-head">
+        <div>
+          <h2>Фото профилей</h2>
+          <p>${photos.length} ${plural(photos.length,'фото ждёт','фото ждут','фото ждут')} проверки</p>
+        </div>
+        <span class="admin-badge">@LadnoVac</span>
+      </div>
+      ${modeSwitch}
+      <div class="scroll" style="padding-top:2px">
+        ${photos.length ? `<div class="admin-list">${cards}</div>` : `<div class="admin-empty">Новых фото нет.<br>Они появятся, когда кто-то загрузит фото профиля.</div>`}
+        <div style="height:14px"></div>
+      </div>
+    </section>`;
+  }
 
   if(state.adminMode === 'reports'){
     const cards = reports.slice().sort((a,b)=>b.at-a.at).map(r => `
@@ -2083,6 +2166,22 @@ function screenAdmin(){
   </section>`;
 }
 
+function photoSheet(ph){
+  return `
+  <div class="scrim" data-act="close-sheet"></div>
+  <div class="sheet">
+    <div class="sheet-grab"></div>
+    <div class="selfie" style="--a:#8A3E63;--b:#2B1226">
+      <img src="${ph.photo}" alt="фото профиля"/>
+      <span class="stamp">фото профиля · ${esc(agoText(ph.at))}</span>
+    </div>
+    <h3 style="font-size:22px;margin-bottom:2px">${esc(ph.name || 'Без имени')}, ${ph.age || '—'}</h3>
+    <p class="sub" style="margin-bottom:14px">@${esc(ph.username || 'user')} · увидят после мэтча</p>
+    <button class="btn btn-primary btn-wide" data-act="photo-approve">Одобрить фото</button>
+    <button class="btn btn-outline btn-wide" style="margin-top:8px" data-act="photo-reject">Отклонить</button>
+  </div>`;
+}
+
 function screenReport(){
   if(!isAdmin()) return adminGate();
   const r = state.reports.find(x => x.id === state.currentReport);
@@ -2150,6 +2249,16 @@ function adminSheet(it){
       <button class="btn btn-outline btn-wide" style="margin-top:8px" data-act="admin-reject-open">Отклонить</button>
     `}
   </div>`;
+}
+
+function decidePhoto(decision){
+  const id = state.adminPhoto;
+  closeSheet();
+  apiCall('/api/admin/photo', { body: { id, decision } }).then(j => {
+    if(j) state.adminPhotos = (state.adminPhotos || []).filter(p => p.id !== id);
+    render();
+    toast(decision === 'approved' ? 'Фото одобрено' : 'Фото отклонено');
+  });
 }
 
 function decideReport(action){
@@ -2424,7 +2533,7 @@ function tgBack(){
 
 /* ---------------- render ---------------- */
 function render(){
-  const map = {welcome:screenWelcome, reg:screenReg, setup:screenSetup, feed:screenFeed, inbox:screenInbox, chats:screenChats, profile:screenProfile, chat:screenChat, verify:screenVerify, admin:screenAdmin, report:screenReport};
+  const map = {welcome:screenWelcome, reg:screenReg, setup:screenSetup, feed:screenFeed, inbox:screenInbox, chats:screenChats, profile:screenProfile, chat:screenChat, verify:screenVerify, admin:screenAdmin, report:screenReport, rules:screenRules};
   app.innerHTML = (map[state.screen] || screenWelcome)();
   wrap.dataset.chrome = ['feed','inbox','chats','profile'].includes(state.screen) ? 'tabs' : 'none';
 
@@ -2667,6 +2776,13 @@ wrap.addEventListener('click', (e)=>{
   const admMode = e.target.closest('[data-admin-mode]');
   if(admMode){ state.adminMode = admMode.dataset.adminMode; render(); return; }
 
+  const photoTicket = e.target.closest('[data-photo]');
+  if(photoTicket){
+    const ph = (state.adminPhotos || []).find(x => String(x.id) === photoTicket.dataset.photo);
+    if(ph){ state.adminPhoto = ph.id; openSheet(photoSheet(ph)); }
+    return;
+  }
+
   const repTicket = e.target.closest('[data-report]');
   if(repTicket){ state.currentReport = repTicket.dataset.report; go('report'); return; }
 
@@ -2699,7 +2815,8 @@ wrap.addEventListener('click', (e)=>{
     if(state.registered){ go('feed'); return; }
     state.regStep='auth'; go('reg');
   }
-  else if(act==='rules'){ toast('18+. Встречи — только по обоюдному согласию'); }
+  else if(act==='rules'){ state.screen = 'rules'; render(); }
+  else if(act==='to-welcome'){ go('welcome'); }
   else if(act==='back'){ state.screen='welcome'; render(); }
   else if(act==='to-feed'){ if(state.screen==='setup') publishProfile(); state.screen='feed'; render(); loadServerFeed(); }
   else if(act==='to-chats'){ go('chats'); }
@@ -2718,6 +2835,8 @@ wrap.addEventListener('click', (e)=>{
   }
   else if(act==='back-profile'){ go('profile'); }
   else if(act==='back-admin'){ state.currentReport = null; state.adminMode = 'reports'; go('admin'); }
+  else if(act==='photo-approve'){ decidePhoto('approved'); }
+  else if(act==='photo-reject'){ decidePhoto('rejected'); }
   else if(act==='report-block'){ decideReport('block'); }
   else if(act==='report-warn'){ decideReport('warn'); }
   else if(act==='report-dismiss'){ decideReport('dismiss'); }
@@ -3072,10 +3191,15 @@ document.querySelectorAll('[data-jump]').forEach(b=>{
 });
 
 boot();
-console.log('%cК тебе или ко мне · build v5.8 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
+console.log('%cК тебе или ко мне · build v5.9 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
 </script>
 </body>
 </html>
+
+
+
+
+
 
 
 

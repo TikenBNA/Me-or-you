@@ -97,9 +97,14 @@ const publicReport = (r) => ({
 
 const publicProfile = (p) => ({
   id: p.id, name: p.name, age: p.age, gender: p.gender, seeking: p.seeking,
-  city: p.city, tags: p.tags || [], photo: p.photo || null, username: p.username || '',
+  city: p.city, tags: p.tags || [],
+  photo: p.photoStatus === 'approved' ? (p.photo || null) : null,
+  photoStatus: p.photoStatus || null,
+  username: p.username || '',
   updatedAt: p.updatedAt || 0,
 });
+
+const ownProfile = (p) => Object.assign(publicProfile(p), { photo: p.photo || null });
 
 export default {
   async fetch(request, env) {
@@ -187,6 +192,25 @@ export default {
         return json({ ok: true, status: item.status }, 200, cors);
       }
 
+      if (path === '/api/admin/photos' && request.method === 'GET') {
+        const items = (await listAll(kv, 'profile:'))
+          .filter(p => p.photoStatus === 'pending' && p.photo)
+          .sort(byNewest)
+          .map(p => ({ id: p.id, name: p.name, age: p.age, photo: p.photo, at: p.updatedAt, username: p.username || '' }));
+        return json({ ok: true, items }, 200, cors);
+      }
+
+      if (path === '/api/admin/photo' && request.method === 'POST' && body) {
+        const profile = await kv.get('profile:' + Number(body.id), 'json');
+        if (!profile) return json({ ok: false, error: 'not_found' }, 404, cors);
+        profile.photoStatus = body.decision === 'approved' ? 'approved' : 'rejected';
+        await kv.put('profile:' + profile.id, JSON.stringify(profile));
+        await notify(env, profile.id, profile.photoStatus === 'approved'
+          ? 'Фото профиля одобрено — его увидят после мэтча.'
+          : 'Фото профиля отклонено. Загрузите другое.');
+        return json({ ok: true, status: profile.photoStatus }, 200, cors);
+      }
+
       return json({ ok: false, error: 'not_found' }, 404, cors);
     }
 
@@ -201,13 +225,17 @@ export default {
         ok: true,
         verifyStatus: last ? last.status : 'none',
         reason: last ? last.reason || null : null,
-        profile: profile ? publicProfile(profile) : null,
+        profile: profile ? ownProfile(profile) : null,
       }, 200, cors);
     }
 
     // ---------- профиль ----------
     if (path === '/api/profile' && request.method === 'POST' && body) {
       const tags = Array.isArray(body.tags) ? body.tags.filter(t => typeof t === 'string').slice(0, 8) : [];
+      const existing = await kv.get('profile:' + who.user.id, 'json');
+      const photo = typeof body.photo === 'string' && body.photo.startsWith('data:image/') ? body.photo : null;
+      if (photo && photo.length > 400000) return json({ ok: false, error: 'photo_too_large' }, 413, cors);
+      const photoChanged = !!photo && (!existing || existing.photo !== photo);
       const profile = {
         id: who.user.id,
         name: String(body.name || who.user.first_name || '').slice(0, 40),
@@ -216,12 +244,14 @@ export default {
         seeking: ['m', 'f', 'all'].includes(body.seeking) ? body.seeking : 'all',
         city: String(body.city || 'Минск').slice(0, 40),
         tags: tags.map(t => t.slice(0, 24)),
-        photo: typeof body.photo === 'string' && body.photo.startsWith('data:image/') ? body.photo : null,
+        photo,
+        photoStatus: photo ? (photoChanged ? 'pending' : (existing && existing.photoStatus) || 'pending') : null,
         username: who.user.username || '',
         updatedAt: Date.now(),
       };
       await kv.put('profile:' + who.user.id, JSON.stringify(profile));
-      return json({ ok: true }, 200, cors);
+      if (photoChanged) await notifyAdmin(env, kv, 'Новое фото профиля: ' + (profile.name || 'без имени'));
+      return json({ ok: true, photoStatus: profile.photoStatus }, 200, cors);
     }
 
     // ---------- лента ----------
@@ -260,7 +290,7 @@ export default {
       const items = [];
       for (const m of list) {
         const p = await kv.get('profile:' + m.id, 'json');
-        if (p) items.push({ id: p.id, name: p.name, age: p.age, photo: p.photo || null, at: m.at, tags: p.tags || [] });
+        if (p) items.push({ id: p.id, name: p.name, age: p.age, photo: p.photoStatus === 'approved' ? (p.photo || null) : null, at: m.at, tags: p.tags || [] });
       }
       return json({ ok: true, items }, 200, cors);
     }
@@ -337,4 +367,5 @@ export default {
     return json({ ok: false, error: 'not_found' }, 404, cors);
   },
 };
+
 

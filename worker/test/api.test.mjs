@@ -58,6 +58,17 @@ assert.equal(feed.json.items.length, 1, 'в ленте только чужие �
 assert.equal(feed.json.items[0].name, 'Борис');
 assert.deepEqual(feed.json.items[0].tags, ['флирт', 'юмор']);
 
+// --- модерация фото профиля ---
+const PHOTO_B = 'data:image/jpeg;base64,' + 'B'.repeat(120);
+await call('/api/profile', { body: { initData: boris, name: 'Борис', age: 30, gender: 'm', seeking: 'f', city: 'Минск', tags: ['флирт', 'юмор'], photo: PHOTO_B } });
+const feedHidden = await call('/api/feed', { initData: anna, method: 'GET' });
+assert.equal(feedHidden.json.items[0].photo, null, 'неодобренное фото скрыто');
+const photoQueue = await call('/api/admin/photos', { initData: adminInit, method: 'GET' });
+assert.equal(photoQueue.json.items.length, 1);
+await call('/api/admin/photo', { body: { initData: adminInit, id: 3, decision: 'approved' } });
+const feedShown = await call('/api/feed', { initData: anna, method: 'GET' });
+assert.equal(feedShown.json.items[0].photo, PHOTO_B, 'одобренное фото видно');
+
 // --- взаимный лайк ---
 const like1 = await call('/api/like', { body: { initData: anna, toId: 3 } });
 assert.equal(like1.json.matched, false, 'первый лайк без ответа');
