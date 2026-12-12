@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="build" content="v6.6-2026-12-13"/>
+<meta name="build" content="v6.7-2026-12-13"/>
 <script>window.KTEM_API = window.KTEM_API || "";</script>
 <meta http-equiv="Cache-Control" content="no-store"/>
-<title>К тебе или ко мне — v6.6</title>
+<title>К тебе или ко мне — v6.7</title>
 <style>
   :root{
     --bg:#0A0810;
@@ -761,7 +761,7 @@
       <div class="mark">К⇄М</div>
       <div>
         <div class="brand-name">К ТЕБЕ ИЛИ КО МНЕ</div>
-        <div class="brand-sub">v6.6 · Беларусь</div>
+        <div class="brand-sub">v6.7 · Беларусь</div>
       </div>
     </div>
     <h1>Один вечер.<br><em>По-честному.</em></h1>
@@ -789,7 +789,7 @@
     <div class="changelog">
       <span class="eyebrow">Что нового в v6.1</span>
       <ul>
-        <li>Город: шесть областных центров</li>
+        <li>Без GPS и расстояний — только город</li>
         <li>Админка по Telegram ID</li>
         <li>Модерация фото профилей</li>
         <li>Правила и политика данных</li>
@@ -862,7 +862,7 @@ const PLACES = {
 
 const PEOPLE = [
   {
-    id:'nastya', name:'Настя', age:27, dist:'1,2 км', km:1.2, format:'сегодня вечером', since:'21:00',
+    id:'nastya', name:'Настя', age:27, format:'сегодня вечером', since:'21:00',
     place:'me', verified:true, a:'#A6466F', b:'#2A1024', initials:'Н',
     tags:['флирт','нежность','один вечер','дискретность','юмор'],
     status:'свободна сегодня с 21:00',
@@ -876,7 +876,7 @@ const PEOPLE = [
     ]
   },
   {
-    id:'liza', name:'Лиза', age:26, dist:'800 м', km:0.8, format:'прямо сейчас', since:'',
+    id:'liza', name:'Лиза', age:26, format:'прямо сейчас', since:'',
     place:'any', verified:true, a:'#6F4FA8', b:'#1A1030', initials:'Л',
     tags:['флирт','юмор','один вечер','только переписка','дискретность'],
     status:'свободна сейчас',
@@ -890,7 +890,7 @@ const PEOPLE = [
     ]
   },
   {
-    id:'daniel', name:'Даниэль', age:32, dist:'2,8 км', km:2.8, format:'на выходных', since:'',
+    id:'daniel', name:'Даниэль', age:32, format:'на выходных', since:'',
     place:'me', verified:true, a:'#3F6E7A', b:'#101F26', initials:'Д',
     tags:['нежность','тишина','регулярно','дискретность','юмор'],
     status:'свободен в субботу',
@@ -904,7 +904,7 @@ const PEOPLE = [
     ]
   },
   {
-    id:'vera', name:'Вера', age:29, dist:'3,1 км', km:3.1, format:'сегодня вечером', since:'22:00',
+    id:'vera', name:'Вера', age:29, format:'сегодня вечером', since:'22:00',
     place:'keys', verified:false, a:'#B4573A', b:'#2A1210', initials:'В',
     tags:['флирт','страсть','без обязательств','дискретность','оба проверены'],
     status:'свободна сегодня с 22:00',
@@ -918,7 +918,7 @@ const PEOPLE = [
     ]
   },
   {
-    id:'timur', name:'Тимур', age:33, dist:'4,0 км', km:4.0, format:'на выходных', since:'',
+    id:'timur', name:'Тимур', age:33, format:'на выходных', since:'',
     place:'me', verified:true, inFeed:false, a:'#7C6A3F', b:'#1C1710', initials:'Т',
     tags:['нежность','юмор','регулярно','дискретность','тишина'],
     status:'свободен в пятницу',
@@ -928,7 +928,7 @@ const PEOPLE = [
     replies:['Тогда пятница. Я забронирую столик.','Люблю, когда вечер длинный.']
   },
   {
-    id:'mark', name:'Марк', age:31, dist:'2,1 км', km:2.1, format:'сегодня вечером', since:'23:00',
+    id:'mark', name:'Марк', age:31, format:'сегодня вечером', since:'23:00',
     place:'keys', verified:true, inFeed:false, a:'#4A5E8C', b:'#131829', initials:'М',
     tags:['страсть','флирт','один вечер','без обязательств','стоп-слово'],
     status:'свободен сегодня с 23:00',
@@ -938,7 +938,7 @@ const PEOPLE = [
     replies:['Тогда до вечера.','Напиши, когда выедешь.']
   },
   {
-    id:'ilya', name:'Илья', age:30, dist:'2,2 км', km:2.2, format:'сегодня вечером', since:'21:00',
+    id:'ilya', name:'Илья', age:30, format:'сегодня вечером', since:'21:00',
     place:'me', verified:false, inFeed:true, a:'#5A6B8C', b:'#161B26', initials:'И',
     tags:['страсть','флирт','без обязательств','дискретность','юмор'],
     status:'свободен сегодня с 21:00',
@@ -952,7 +952,7 @@ const PEOPLE = [
     ]
   },
   {
-    id:'dasha', name:'Даша', age:26, dist:'2,6 км', km:2.6, format:'сегодня вечером', since:'22:30',
+    id:'dasha', name:'Даша', age:26, format:'сегодня вечером', since:'22:30',
     place:'keys', verified:true, inFeed:false, likedMe:true, a:'#B05A72', b:'#2A1019', initials:'Д',
     tags:['флирт','нежность','без обязательств','дискретность','юмор'],
     status:'предлагает вечер сегодня в 22:30',
@@ -966,7 +966,7 @@ const PEOPLE = [
     ]
   },
   {
-    id:'kira', name:'Кира', age:28, dist:'1,7 км', km:1.7, format:'сегодня вечером', since:'21:30',
+    id:'kira', name:'Кира', age:28, format:'сегодня вечером', since:'21:30',
     place:'me', verified:true, inFeed:false, likedMe:true, a:'#8E4A6B', b:'#26101F', initials:'К',
     tags:['флирт','страсть','один вечер','дискретность','стоп-слово'],
     status:'предлагает вечер сегодня в 21:30',
@@ -980,7 +980,7 @@ const PEOPLE = [
     ]
   },
   {
-    id:'anton', name:'Антон', age:34, dist:'2,4 км', km:2.4, format:'сегодня вечером', since:'20:00',
+    id:'anton', name:'Антон', age:34, format:'сегодня вечером', since:'20:00',
     place:'keys', verified:false, inFeed:false, likedMe:true, a:'#4A6E62', b:'#12211D', initials:'А',
     tags:['нежность','тишина','без обязательств','дискретность','юмор'],
     status:'предлагает вечер сегодня в 20:00',
@@ -1043,7 +1043,7 @@ const state = {
   regError:'',
   afterVerify:'profile',
   reportReason:null,
-  filters:{ dist:5, age:'all', place:'any', verified:false },
+  filters:{ age:'all', place:'any', verified:false },
   chats:{},
   active:null,
   pending:null,
@@ -1121,7 +1121,7 @@ function mapServerPerson(p){
     id: 'u' + p.id, serverId: p.id, name: p.name || 'Без имени', age: p.age || 25,
     initials: (p.name || '?').slice(0, 1).toUpperCase(), a: '#8A3E63', b: '#2B1226',
     city: p.city || 'Минск', gender: p.gender || 'm', tags: p.tags || [],
-    first: 'Привет', place: 'any', km: 1, verified: false, likedMe: false,
+    first: 'Привет', place: 'any', verified: false, likedMe: false,
     photo: p.photo || null,
     openers: ['Привет! Как проходит вечер?', 'Ты тоже свободен сегодня?', 'К тебе или ко мне?']
   };
@@ -1265,14 +1265,13 @@ function passesFilters(p){
   const f = state.filters;
   if(state.blocked.has(p.id)) return false;
   if(state.seeking !== 'all' && p.gender !== state.seeking) return false;
-  if((p.km || 0) > f.dist) return false;
   if(f.verified && !p.verified) return false;
   if(f.place !== 'any' && p.place !== 'any' && p.place !== f.place) return false;
   return inAge(p.age, f.age);
 }
 function filtersActive(){
   const f = state.filters;
-  return f.dist !== 5 || f.age !== 'all' || f.place !== 'any' || f.verified;
+  return f.age !== 'all' || f.place !== 'any' || f.verified;
 }
 function feedPool(){
   const demo = PEOPLE.filter(p=>p.inFeed !== false && !state.decided.has(p.id) && passesFilters(p));
@@ -1416,7 +1415,7 @@ function screenWelcome(){
     </div>
     <div class="welcome-top">
       <div class="wl-brand"><span class="wl-dot">К⇄М</span> 18+</div>
-      <span class="wl-ver">v6.6 · Беларусь</span>
+      <span class="wl-ver">v6.7 · Беларусь</span>
     </div>
     <h1>К тебе<br>или <span>ко мне</span></h1>
     <p class="lede">Знакомства на один вечер. Совпадение по настроению и границам, место выбираете сразу — без анкет и переписки на неделю.</p>
@@ -1590,7 +1589,6 @@ function feedCard(item){
       <div class="ph-veil"></div>
     </div>
     <div class="pcard-top">
-      <span class="glass">${esc(p.dist)}</span>
       <span class="glass match-pill"><b>${pct}<span>%</span></b></span>
     </div>
     <div class="photo-lock">
@@ -1632,7 +1630,7 @@ function screenFeed(){
         <div class="feed-empty">
           <div class="dot-big">✓</div>
           <b>На сегодня всё</b>
-          <span>Под фильтр никто не попал или вы посмотрели всех. Расширьте границы — рядом ещё есть люди.</span>
+          <span>Под фильтр никто не попал или вы посмотрели всех. Измените фильтры или загляните позже.</span>
           <div style="display:flex;gap:8px;margin-top:6px">
             <button class="btn btn-ghost" data-act="filters">Расширить фильтры</button>
             <button class="btn btn-ghost" data-act="edit-setup">Изменить вечер</button>
@@ -1672,7 +1670,7 @@ function screenInbox(){
             ${avatar(p)}
             <div class="who">
               <b>${esc(p.name)}, ${p.age}</b>
-              <span>${esc(p.dist)} · ${esc(p.status)}</span>
+              <span>${esc(p.status)}</span>
             </div>
             <span class="pct">${pct}%</span>
           </div>
@@ -1805,7 +1803,7 @@ function chatHeader(p, c){
     ${avatar(p)}
     <div class="who">
       <b>${esc(p.name)}, ${p.age}</b>
-      <span>${c.place ? 'место: '+esc(placeShort(c.place)) : 'место ещё не выбрано'} · ${esc(p.dist)}</span>
+      <span>${c.place ? 'место: '+esc(placeShort(c.place)) : 'место ещё не выбрано'}</span>
     </div>
     <button class="icon-btn" data-act="chat-actions" aria-label="Действия">
       <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.1" fill="currentColor" stroke="none"/></svg>
@@ -1867,7 +1865,7 @@ function matchSheet(item){
       ${avatar(p)}
       <div class="who">
         <b>${esc(p.name)}, ${p.age}</b>
-        <span>${esc(p.dist)} · ${esc(p.status)}</span>
+        <span>${esc(p.status)}</span>
       </div>
     </div>
     <h3>Это <em>взаимно</em></h3>
@@ -1904,8 +1902,6 @@ function matchSheet(item){
 /* ---------------- filters sheet ---------------- */
 function filtersSheet(){
   const f = state.filters;
-  const dist = [[1,'1 км'],[3,'3 км'],[5,'5 км'],[10,'Весь город']]
-    .map(([v,l])=>`<button class="fopt" aria-pressed="${f.dist===v}" data-filter-dist="${v}">${l}</button>`).join('');
   const age = [['all','Любой'],['18-25','18–25'],['26-35','26–35'],['36+','36+']]
     .map(([v,l])=>`<button class="fopt" aria-pressed="${f.age===v}" data-filter-age="${v}">${l}</button>`).join('');
   const place = [['any','Любое'],['me','Ко мне'],['keys','К тебе']]
@@ -1917,7 +1913,6 @@ function filtersSheet(){
     <div class="sheet-grab"></div>
     <h3>Фильтры</h3>
     <p class="sub">Кого показывать в подборе на сегодня</p>
-    <div class="fgroup"><span class="eyebrow">Расстояние</span><div class="fopt-row">${dist}</div></div>
     <div class="fgroup"><span class="eyebrow">Возраст</span><div class="fopt-row">${age}</div></div>
     <div class="fgroup"><span class="eyebrow">Место</span><div class="fopt-row">${place}</div></div>
     <div class="frow">
@@ -2836,8 +2831,6 @@ wrap.addEventListener('click', (e)=>{
     return;
   }
 
-  const fd = e.target.closest('[data-filter-dist]');
-  if(fd){ state.filters.dist = Number(fd.dataset.filterDist); rerenderFilters(); return; }
 
   const fa = e.target.closest('[data-filter-age]');
   if(fa){ state.filters.age = fa.dataset.filterAge; rerenderFilters(); return; }
@@ -3052,7 +3045,7 @@ wrap.addEventListener('click', (e)=>{
   }
   else if(act==='apply-filters'){ closeSheet(); render(); }
   else if(act==='reset-filters'){
-    state.filters = { dist:5, age:'all', place:'any', verified:false };
+    state.filters = { age:'all', place:'any', verified:false };
     rerenderFilters();
   }
   else if(act==='accept'){
@@ -3276,7 +3269,7 @@ document.querySelectorAll('[data-jump]').forEach(b=>{
       clearSaved();
       state.myTags = new Set(ME.tags); state.decided.clear(); state.chats = {}; state.inboxHidden = new Set();
       state.blocked = new Set(); state.verified = false; state.verifyStep = 1; state.registered = false;
-      state.filters = { dist:5, age:'all', place:'any', verified:false };
+      state.filters = { age:'all', place:'any', verified:false };
       state.active = null; state.pending = null; state.format='сегодня вечером'; state.place='me';
       state.screen='welcome'; boot(); return;
     }
@@ -3301,10 +3294,12 @@ document.querySelectorAll('[data-jump]').forEach(b=>{
 });
 
 boot();
-console.log('%cК тебе или ко мне · build v6.6 · Беларусь','color:#FF5C77;font-weight:700;font-size:13px');
+console.log('%cК тебе или ко мне · build v6.7 · Беларусь','color:#FF5C77;font-weight:700;font-size:13px');
 </script>
 </body>
 </html>
+
+
 
 
 
