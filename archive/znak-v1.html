@@ -1,0 +1,1278 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>ЗНАК — макет приложения подбора по тегам</title>
+<style>
+  :root{
+    --paper:#F6F4EF;
+    --card:#FFFFFF;
+    --ink:#15140F;
+    --ink-soft:#3D3A31;
+    --muted:#807B6C;
+    --line:#E4E0D5;
+    --accent:#EF5630;
+    --accent-soft:#FFE7DE;
+    --accent-deep:#C33E1D;
+    --ok:#1E6B4B;
+    --radius:22px;
+    --font: "Segoe UI Variable Display","Segoe UI",Inter,system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;font-family:var(--font);color:var(--ink);
+    background:#0E0D0A;
+    display:flex;align-items:center;justify-content:center;min-height:100dvh;
+    overflow:hidden;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;
+    background:
+      radial-gradient(60% 50% at 18% 12%, rgba(239,86,48,.20), transparent 70%),
+      radial-gradient(50% 40% at 85% 88%, rgba(120,140,255,.14), transparent 70%);
+  }
+
+  /* ---------- stage & side panel ---------- */
+  .stage{position:relative;display:flex;align-items:center;justify-content:center;gap:clamp(24px,6vw,96px);padding:32px;z-index:1}
+  .side{width:min(360px,32vw);color:#F3EEE6}
+  .brand-line{display:flex;align-items:center;gap:12px;margin-bottom:26px}
+  .mark-logo{
+    width:40px;height:40px;border-radius:12px;background:linear-gradient(150deg,#EF5630,#FF9E6B);
+    display:grid;place-items:center;font-weight:800;font-size:19px;color:#fff;
+    box-shadow:0 10px 30px rgba(239,86,48,.35);
+  }
+  .brand-name{font-weight:750;letter-spacing:.16em;font-size:14px}
+  .brand-sub{font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:#8C8677;margin-top:3px}
+  .side h1{font-size:clamp(26px,2.4vw,34px);line-height:1.06;letter-spacing:-.035em;margin:0 0 14px;font-weight:760}
+  .side h1 em{font-style:normal;color:#FF8E63}
+  .side p{color:#A8A293;font-size:14.5px;line-height:1.6;margin:0 0 26px}
+  .steps{list-style:none;padding:0;margin:0 0 28px;display:flex;flex-direction:column;gap:14px}
+  .steps li{display:flex;gap:12px;align-items:flex-start;font-size:13.5px;color:#CFC9BC;line-height:1.45}
+  .steps b{color:#F3EEE6;font-weight:650}
+  .steps .n{
+    flex:0 0 24px;height:24px;border-radius:8px;border:1px solid #3A362C;background:#1B1913;
+    display:grid;place-items:center;font-size:11px;font-weight:700;color:#FF8E63
+  }
+  .jump{display:flex;flex-wrap:wrap;gap:8px}
+  .jump button{
+    font:inherit;font-size:12.5px;padding:9px 13px;border-radius:10px;cursor:pointer;
+    background:#191712;color:#D9D3C6;border:1px solid #353127;transition:.18s;
+  }
+  .jump button:hover{background:#23201A;border-color:#4A4437;color:#fff}
+  .hint{margin-top:22px;font-size:11.5px;color:#77715F;line-height:1.6}
+
+  /* ---------- device ---------- */
+  .device{
+    position:relative;width:414px;height:842px;padding:11px;border-radius:52px;
+    background:linear-gradient(180deg,#2A271F,#141310);
+    box-shadow:0 50px 90px -30px rgba(0,0,0,.85), 0 0 0 1px rgba(255,255,255,.06), inset 0 0 0 1px rgba(255,255,255,.04);
+    flex:0 0 auto;
+  }
+  .screenwrap{
+    position:relative;width:100%;height:100%;border-radius:42px;overflow:hidden;
+    background:var(--paper);isolation:isolate;
+  }
+  .statusbar{
+    height:42px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 26px;font-size:12.5px;font-weight:650;letter-spacing:.01em;color:var(--ink);
+    position:relative;z-index:4;
+  }
+  .sb-icons{display:flex;align-items:center;gap:5px}
+  .sb-icons svg{display:block}
+  .homebar{
+    position:absolute;left:50%;bottom:8px;transform:translateX(-50%);
+    width:120px;height:4.5px;border-radius:999px;background:#15140F;opacity:.28;z-index:6;pointer-events:none
+  }
+  .app{position:absolute;inset:42px 0 0 0;display:flex;flex-direction:column;overflow:hidden}
+  .screenwrap[data-chrome="tabs"] .app{inset:42px 0 74px 0}
+
+  /* ---------- tabbar ---------- */
+  .tabbar{
+    position:absolute;left:0;right:0;bottom:0;height:74px;z-index:5;
+    display:flex;align-items:flex-start;justify-content:space-around;padding:11px 12px 0;
+    background:rgba(250,248,243,.92);backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);
+    transform:translateY(0);transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .2s;
+  }
+  .screenwrap[data-chrome="none"] .tabbar{transform:translateY(110%);opacity:0;pointer-events:none}
+  .tab{
+    appearance:none;border:0;background:none;font:inherit;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:4px;color:#9A9484;
+    font-size:10.5px;font-weight:600;letter-spacing:.02em;padding:2px 14px;position:relative;transition:color .18s
+  }
+  .tab.active{color:var(--ink)}
+  .tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .tab.active svg{stroke-width:2}
+  .badge{
+    position:absolute;top:-2px;right:6px;min-width:16px;height:16px;border-radius:8px;
+    background:var(--accent);color:#fff;font-size:9.5px;font-weight:750;display:grid;place-items:center;padding:0 4px
+  }
+
+  /* ---------- screens ---------- */
+  .screen{position:absolute;inset:0;display:flex;flex-direction:column;animation:screenIn .34s cubic-bezier(.22,.9,.24,1)}
+  @keyframes screenIn{from{opacity:0;transform:translateY(10px) scale(.995)}to{opacity:1;transform:none}}
+  .scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 22px 26px;scrollbar-width:none}
+  .scroll::-webkit-scrollbar{display:none}
+  .eyebrow{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:700}
+
+  /* ---------- welcome ---------- */
+  .welcome{padding:8px 26px 30px;display:flex;flex-direction:column;height:100%}
+  .welcome-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .wl-brand{display:flex;align-items:center;gap:9px;font-weight:750;letter-spacing:.14em;font-size:12px}
+  .wl-dot{width:22px;height:22px;border-radius:7px;background:linear-gradient(150deg,#EF5630,#FFA57A);display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800;letter-spacing:0}
+  .wl-ver{font-size:10.5px;color:var(--muted);border:1px solid var(--line);padding:4px 8px;border-radius:999px;background:#fff}
+  .welcome h2{font-size:37px;line-height:1.02;letter-spacing:-.045em;margin:26px 0 14px;font-weight:770}
+  .welcome h2 span{color:var(--accent)}
+  .welcome .lede{font-size:14.5px;line-height:1.55;color:var(--ink-soft);margin:0;max-width:300px}
+
+  .hero-cards{position:relative;height:212px;margin:auto 0;display:flex;align-items:center;justify-content:center}
+  .mini{width:238px;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 24px 46px -24px rgba(35,30,18,.5),0 0 0 1px rgba(0,0,0,.045)}
+  .mini.main{position:relative;z-index:2;transform:rotate(-3deg)}
+  .mini.ghost{
+    position:absolute;z-index:1;height:166px;width:230px;border-radius:20px;
+    transform:translate(26px,26px) rotate(5deg);background:#EDE8DC;
+    box-shadow:0 14px 30px -20px rgba(35,30,18,.4);border:1px solid #E3DCCC
+  }
+  .mini-photo{
+    height:104px;position:relative;overflow:hidden;display:flex;align-items:flex-end;padding:12px 14px;
+    background:linear-gradient(150deg,var(--a),var(--b))
+  }
+  .mini-photo::before{content:"";position:absolute;inset:-40%;background:radial-gradient(circle at 28% 22%,rgba(255,255,255,.42),transparent 45%),radial-gradient(circle at 80% 80%,rgba(0,0,0,.2),transparent 55%)}
+  .mini-photo b{position:relative;font-size:46px;line-height:.8;color:rgba(255,255,255,.93);font-weight:780;letter-spacing:-.05em}
+  .mini-photo em{
+    position:absolute;right:10px;top:10px;font-style:normal;background:rgba(21,20,15,.86);
+    color:#FFF3E7;font-size:12px;font-weight:750;padding:5px 9px;border-radius:999px;letter-spacing:-.01em
+  }
+  .mini-body{padding:11px 14px 13px}
+  .mini-body .nm{font-size:14px;font-weight:700;letter-spacing:-.01em}
+  .mini-body .nm small{font-weight:500;font-size:11px;color:var(--muted);margin-left:4px}
+  .mini-body .tg{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
+  .mini-body .tg i{font-style:normal;font-size:9.5px;font-weight:650;padding:4px 7px;border-radius:6px;background:#F3EFE6;color:#6D6757}
+  .mini-body .tg i.h{background:var(--accent-soft);color:var(--accent-deep)}
+  .float-tag{
+    position:absolute;z-index:3;bottom:-2px;left:50%;transform:translateX(-50%) rotate(-2deg);
+    background:var(--ink);color:#FFF4E9;font-size:11px;font-weight:650;padding:8px 14px;border-radius:999px;
+    box-shadow:0 12px 26px -12px rgba(0,0,0,.7);white-space:nowrap
+  }
+  .avatar{border-radius:50%;background:linear-gradient(150deg,var(--a,#F3C9B6),var(--b,#E0795B));display:grid;place-items:center;color:#fff;font-weight:750}
+  .avatar::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(60% 45% at 30% 22%,rgba(255,255,255,.35),transparent 70%)}
+  .avatar{position:relative;overflow:hidden}
+
+  .welcome-actions{display:flex;flex-direction:column;gap:10px;margin-top:0}
+  .btn{
+    appearance:none;border:0;font:inherit;cursor:pointer;border-radius:16px;
+    padding:16px 20px;font-size:15px;font-weight:680;letter-spacing:-.01em;
+    display:flex;align-items:center;justify-content:center;gap:9px;transition:transform .16s, background .2s, box-shadow .2s;
+  }
+  .btn:active{transform:scale(.985)}
+  .btn-primary{background:var(--ink);color:#FFF6EC;box-shadow:0 12px 26px -14px rgba(21,20,15,.8)}
+  .btn-primary:hover{background:#22201A}
+  .btn-accent{background:var(--accent);color:#fff;box-shadow:0 14px 30px -14px rgba(239,86,48,.9)}
+  .btn-accent:hover{background:#E24C27}
+  .btn-ghost{background:transparent;color:var(--muted);font-weight:600;font-size:13px;padding:10px}
+  .btn[disabled]{opacity:.35;pointer-events:none}
+  .btn-wide{width:100%}
+
+  /* ---------- tags screen ---------- */
+  .topbar{display:flex;align-items:center;gap:12px;padding:6px 22px 12px}
+  .icon-btn{
+    appearance:none;border:1px solid var(--line);background:#fff;width:36px;height:36px;border-radius:50%;
+    display:grid;place-items:center;cursor:pointer;color:var(--ink);flex:0 0 auto;transition:.18s
+  }
+  .icon-btn:hover{background:#F1EEE6}
+  .icon-btn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .progress{flex:1;height:4px;border-radius:99px;background:#E7E2D6;overflow:hidden}
+  .progress i{display:block;height:100%;width:50%;background:var(--ink);border-radius:99px;transition:width .3s}
+  .step-label{font-size:11px;color:var(--muted);font-weight:650;letter-spacing:.04em}
+
+  .tags-head{padding:0 22px 4px}
+  .tags-head h2{font-size:29px;line-height:1.06;letter-spacing:-.04em;margin:6px 0 10px;font-weight:760}
+  .tags-head p{font-size:13.5px;line-height:1.5;color:var(--muted);margin:0}
+  .group{margin-top:22px}
+  .group-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .group-head span:last-child{font-size:10.5px;color:#A29C8C}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{
+    appearance:none;font:inherit;cursor:pointer;border-radius:999px;
+    padding:9px 13px;font-size:12.5px;font-weight:600;letter-spacing:-.005em;
+    border:1px solid var(--line);background:#fff;color:#4B4738;transition:.16s
+  }
+  .chip:hover{border-color:#C9C3B2}
+  .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#FFF4E9}
+  .chip .plus{opacity:.4;margin-right:5px;font-weight:700}
+  .chip[aria-pressed="true"] .plus{opacity:.9;color:#FFB296}
+  .sticky-foot{
+    padding:14px 22px 26px;background:linear-gradient(to top,var(--paper) 55%,rgba(246,244,239,0));
+    position:relative;z-index:3
+  }
+  .counter{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-bottom:10px;font-weight:600}
+  .counter b{color:var(--ink);font-weight:750}
+
+  /* ---------- feed ---------- */
+  .feed-head{display:flex;align-items:flex-end;justify-content:space-between;padding:6px 22px 14px}
+  .feed-head h2{font-size:26px;letter-spacing:-.04em;margin:0;font-weight:760}
+  .feed-head p{margin:4px 0 0;font-size:12px;color:var(--muted)}
+  .feed-head .filter{
+    display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:650;color:var(--ink);
+    border:1px solid var(--line);border-radius:999px;padding:7px 11px;background:#fff;cursor:pointer
+  }
+  .card-stack{position:relative;flex:1;margin:0 16px;min-height:0}
+  .pcard{
+    position:absolute;inset:0;background:var(--card);border-radius:26px;overflow:hidden;
+    display:flex;flex-direction:column;
+    box-shadow:0 22px 44px -26px rgba(40,32,18,.5), 0 0 0 1px rgba(0,0,0,.045);
+    touch-action:pan-y;will-change:transform;cursor:grab
+  }
+  .pcard.dragging{cursor:grabbing;transition:none!important}
+  .pcard.leaving{transition:transform .32s ease-in, opacity .32s;opacity:0}
+  .phead{position:relative;flex:1 1 auto;min-height:196px;background:linear-gradient(155deg,var(--a),var(--b));overflow:hidden}
+  .phead::before{content:"";position:absolute;inset:-40%;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.4),transparent 45%),radial-gradient(circle at 78% 78%,rgba(0,0,0,.22),transparent 55%)}
+  .phead .initials{
+    position:absolute;left:22px;bottom:14px;font-size:74px;line-height:.8;font-weight:780;letter-spacing:-.06em;
+    color:rgba(255,255,255,.9);text-shadow:0 8px 24px rgba(0,0,0,.18)
+  }
+  .phead .grad-note{position:absolute;right:16px;top:16px;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.75);font-weight:700}
+  .match-pill{
+    position:absolute;right:14px;bottom:14px;background:rgba(21,20,15,.86);backdrop-filter:blur(8px);
+    color:#FFF3E7;border-radius:999px;padding:8px 12px 8px 9px;display:flex;align-items:center;gap:7px;
+    font-size:13px;font-weight:750;letter-spacing:-.01em
+  }
+  .match-pill .spark{width:20px;height:20px;border-radius:50%;background:linear-gradient(150deg,#FF8F5E,#EF5630);display:grid;place-items:center;font-size:11px}
+  .pbody{padding:16px 18px 14px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+  .pname{display:flex;align-items:baseline;gap:8px}
+  .pname h3{margin:0;font-size:23px;letter-spacing:-.035em;font-weight:760}
+  .pname span{font-size:15px;color:var(--muted);font-weight:600}
+  .pmeta{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:7px;margin-top:-4px}
+  .pmeta i{width:3px;height:3px;border-radius:50%;background:#C6C0AF;font-style:normal}
+  .shared-note{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-deep);font-weight:750;margin-top:2px}
+  .pcard .chips{gap:6px}
+  .pcard .chip{font-size:11.5px;padding:6.5px 10px;cursor:default;pointer-events:none}
+  .chip.shared{background:var(--accent-soft);border-color:#FFD3C3;color:var(--accent-deep)}
+  .chip.more{background:#F5F2EA;border-color:#EDE9DE;color:#8C8676}
+  .bio{font-size:12.5px;line-height:1.5;color:var(--ink-soft);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .feed-actions{display:flex;align-items:center;gap:10px;padding:16px 22px 22px}
+  .skip{
+    width:56px;height:56px;border-radius:50%;border:1px solid var(--line);background:#fff;
+    display:grid;place-items:center;cursor:pointer;color:#8C8676;transition:.16s;flex:0 0 auto
+  }
+  .skip:hover{color:var(--accent-deep);border-color:#E9C4B8;background:#FFF7F4}
+  .skip svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+  .go{flex:1;height:56px;border-radius:18px;font-size:15px}
+  .go .ic{width:22px;height:22px}
+  .feed-empty{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;gap:10px;padding:0 30px;color:var(--muted);font-size:13px;line-height:1.5
+  }
+  .feed-empty b{color:var(--ink);font-size:17px;letter-spacing:-.02em}
+  .feed-empty .dot-big{width:54px;height:54px;border-radius:50%;background:#EFEBE1;display:grid;place-items:center;font-size:22px}
+
+  /* ---------- match sheet ---------- */
+  .sheet-layer{position:absolute;inset:0;z-index:20;display:none}
+  .sheet-layer.open{display:block}
+  .scrim{position:absolute;inset:0;background:rgba(18,16,12,.5);backdrop-filter:blur(3px);animation:fade .25s ease}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .sheet{
+    position:absolute;left:0;right:0;bottom:0;background:var(--paper);
+    border-radius:30px 30px 0 0;padding:26px 22px 28px;
+    animation:sheetUp .38s cubic-bezier(.2,.9,.25,1);
+    box-shadow:0 -20px 50px -20px rgba(0,0,0,.4)
+  }
+  @keyframes sheetUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+  .sheet-grab{width:38px;height:4px;border-radius:99px;background:#DCD6C7;margin:-10px auto 18px}
+  .pair{display:flex;align-items:center;justify-content:center;margin-bottom:6px;position:relative}
+  .pair .avatar{width:62px;height:62px;font-size:22px;border:3px solid var(--paper);box-shadow:0 8px 20px -10px rgba(0,0,0,.4)}
+  .pair .avatar:last-child{margin-left:-14px}
+  .pair .pct{
+    width:74px;height:74px;border-radius:50%;margin:0 -6px;z-index:2;
+    background:conic-gradient(var(--accent) calc(var(--p) * 1%), #EBE6D9 0);
+    display:grid;place-items:center;position:relative;
+    box-shadow:0 0 0 6px var(--paper)
+  }
+  .pair .pct::before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--paper)}
+  .pair .pct b{position:relative;font-size:19px;letter-spacing:-.03em}
+  .pair .pct b small{font-size:10px;color:var(--muted);font-weight:650}
+  .sheet h3{text-align:center;margin:14px 0 4px;font-size:24px;letter-spacing:-.035em;font-weight:760}
+  .sheet .sub{text-align:center;font-size:13px;color:var(--muted);margin:0 0 16px;line-height:1.5}
+  .created-pill{
+    display:flex;align-items:center;justify-content:center;gap:8px;margin:0 auto 18px;width:max-content;
+    background:#E9F2EC;color:#1E6B4B;font-size:11.5px;font-weight:700;padding:7px 12px;border-radius:999px
+  }
+  .created-pill svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .openers{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
+  .openers .lbl{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:750;margin-bottom:2px}
+  .opener{
+    appearance:none;font:inherit;text-align:left;cursor:pointer;border-radius:14px;
+    background:#fff;border:1px solid var(--line);padding:12px 14px;font-size:12.5px;line-height:1.45;
+    color:var(--ink-soft);transition:.16s;display:flex;gap:10px;align-items:flex-start
+  }
+  .opener:hover{border-color:#D8CDB8;background:#FFFDF8}
+  .opener span{color:var(--accent);font-weight:800;font-size:13px;line-height:1.3}
+  .sheet-actions{display:flex;flex-direction:column;gap:8px}
+
+  /* ---------- chat ---------- */
+  .chat-head{display:flex;align-items:center;gap:11px;padding:4px 16px 12px;border-bottom:1px solid var(--line);background:rgba(250,248,243,.9)}
+  .chat-head .avatar{width:40px;height:40px;font-size:15px;flex:0 0 auto}
+  .chat-head .who{min-width:0;flex:1}
+  .chat-head .who b{display:block;font-size:15px;letter-spacing:-.02em;font-weight:700}
+  .chat-head .who span{font-size:11px;color:var(--muted)}
+  .chat-head .more{margin-left:auto}
+  .chat-tags{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;border-bottom:1px solid #ECE8DD;scrollbar-width:none;background:#FAF8F3}
+  .chat-tags::-webkit-scrollbar{display:none}
+  .chat-tags i{font-style:normal;font-size:10.5px;font-weight:650;white-space:nowrap;padding:5px 9px;border-radius:7px;background:var(--accent-soft);color:var(--accent-deep)}
+  .chat-tags i.mut{background:#EFEBE1;color:#8A8474}
+  .why{
+    display:flex;align-items:center;gap:10px;margin:12px 16px 2px;padding:10px 12px;
+    border-radius:14px;background:#FFF1EA;border:1px solid #FFE0D3
+  }
+  .why-ic{
+    width:26px;height:26px;flex:0 0 auto;border-radius:8px;background:var(--accent);color:#fff;
+    display:grid;place-items:center;font-size:12px
+  }
+  .why-txt{min-width:0}
+  .why-txt b{display:block;font-size:11.5px;letter-spacing:-.005em}
+  .why-txt span{display:block;font-size:10.5px;color:#A06A52;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .msgs{flex:1;overflow-y:auto;padding:16px 16px 8px;display:flex;flex-direction:column;gap:9px;scrollbar-width:none}
+  .msgs::-webkit-scrollbar{display:none}
+  .sys{align-self:center;font-size:10.5px;font-weight:650;color:var(--muted);background:#EDE9DE;padding:6px 11px;border-radius:999px;margin:4px 0;text-align:center}
+  .bubble{
+    max-width:78%;padding:11px 14px;border-radius:18px;font-size:13.5px;line-height:1.45;
+    animation:pop .22s ease;position:relative
+  }
+  @keyframes pop{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+  .bubble.them{align-self:flex-start;background:#fff;border:1px solid #EAE6DB;border-bottom-left-radius:6px;color:var(--ink)}
+  .bubble.me{align-self:flex-end;background:var(--ink);color:#FFF4E9;border-bottom-right-radius:6px}
+  .meta{font-size:9.5px;color:#A8A292;margin-top:3px;text-align:center}
+  .typing{align-self:flex-start;background:#fff;border:1px solid #EAE6DB;border-radius:18px;border-bottom-left-radius:6px;padding:13px 15px;display:flex;gap:4px}
+  .typing i{width:6px;height:6px;border-radius:50%;background:#B9B3A2;animation:blink 1.1s infinite}
+  .typing i:nth-child(2){animation-delay:.18s}
+  .typing i:nth-child(3){animation-delay:.36s}
+  @keyframes blink{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:1;transform:translateY(-2px)}}
+  .composer-wrap{padding:8px 14px 26px;background:#FAF8F3;border-top:1px solid var(--line)}
+  .quick{display:flex;gap:6px;overflow-x:auto;padding-bottom:9px;scrollbar-width:none}
+  .quick::-webkit-scrollbar{display:none}
+  .quick button{
+    font:inherit;white-space:nowrap;font-size:11.5px;font-weight:600;padding:8px 11px;border-radius:999px;
+    background:#fff;border:1px solid var(--line);color:var(--ink-soft);cursor:pointer;
+    max-width:82%;overflow:hidden;text-overflow:ellipsis
+  }
+  .composer{display:flex;align-items:center;gap:8px}
+  .composer input{
+    flex:1;font:inherit;font-size:13.5px;padding:13px 16px;border-radius:16px;
+    border:1px solid var(--line);background:#fff;outline:none;color:var(--ink);min-width:0
+  }
+  .composer input::placeholder{color:#A8A292}
+  .composer input:focus{border-color:#CFC7B2}
+  .send{
+    width:46px;height:46px;flex:0 0 auto;border-radius:15px;border:0;background:var(--accent);color:#fff;
+    display:grid;place-items:center;cursor:pointer;transition:.16s;box-shadow:0 10px 20px -10px rgba(239,86,48,.9)
+  }
+  .send:hover{background:#E24C27}
+  .send svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- chats list ---------- */
+  .list-head{padding:6px 22px 12px}
+  .list-head h2{font-size:28px;letter-spacing:-.04em;margin:0;font-weight:760}
+  .list-head p{margin:5px 0 0;font-size:12px;color:var(--muted)}
+  .chat-list{display:flex;flex-direction:column}
+  .chat-row{
+    display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid #ECE8DD;cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;font:inherit;text-align:left;width:100%
+  }
+  .chat-row:last-child{border-bottom:0}
+  .chat-row .avatar{width:48px;height:48px;font-size:17px;flex:0 0 auto}
+  .chat-row .av-wrap{position:relative;flex:0 0 auto}
+  .chat-row .av-pct{
+    position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);
+    background:#fff;border:1px solid var(--line);border-radius:6px;padding:1px 4px;
+    font-size:8.5px;font-weight:750;color:var(--accent-deep);letter-spacing:.01em;white-space:nowrap
+  }
+  .chat-row .top .when{margin-left:auto;font-size:10.5px;color:#A8A292;font-weight:500;letter-spacing:0}
+  .chat-row .txt{min-width:0;flex:1}
+  .chat-row .top{display:flex;align-items:center;gap:8px}
+  .chat-row .top b{font-size:14.5px;font-weight:700;letter-spacing:-.01em}
+  .chat-row .top .pc{margin-left:auto;font-size:10.5px;font-weight:750;color:var(--accent-deep);background:var(--accent-soft);padding:2px 7px;border-radius:6px}
+  .chat-row .last{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chat-row.unread .last{color:var(--ink);font-weight:600}
+  .unread-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 auto}
+  .list-empty{padding:60px 20px;text-align:center;color:var(--muted);font-size:13px;line-height:1.55;display:flex;flex-direction:column;align-items:center;gap:12px}
+  .list-empty .dot-big{width:56px;height:56px;border-radius:50%;background:#EFEBE1;display:grid;place-items:center;font-size:22px}
+
+  /* ---------- profile ---------- */
+  .profile-top{display:flex;align-items:center;gap:14px;padding:6px 22px 16px}
+  .profile-top .avatar{width:66px;height:66px;font-size:24px;flex:0 0 auto}
+  .profile-top h2{margin:0;font-size:22px;letter-spacing:-.035em;font-weight:760}
+  .profile-top p{margin:3px 0 0;font-size:12px;color:var(--muted)}
+  .stats{display:flex;gap:8px;padding:0 22px 18px}
+  .stat{flex:1;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 12px}
+  .stat b{display:block;font-size:19px;letter-spacing:-.03em}
+  .stat span{font-size:10px;color:var(--muted);letter-spacing:.04em}
+  .rows{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:0 22px 16px}
+  .row-item{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;border-bottom:1px solid #F0ECE1;font-size:13px}
+  .row-item:last-child{border-bottom:0}
+  .row-item span{color:var(--muted)}
+  .switch{width:40px;height:24px;border-radius:99px;background:#D9D4C5;position:relative;cursor:pointer;transition:.2s;border:0;padding:0}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .switch.on{background:var(--ok)}
+  .switch.on::after{left:19px}
+  .section-label{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:750;margin:0 22px 10px}
+  .section-row{display:flex;align-items:center;justify-content:space-between;padding:0 22px 10px}
+  .link-btn{
+    appearance:none;border:0;background:none;font:inherit;cursor:pointer;
+    font-size:12px;font-weight:680;color:var(--accent-deep);padding:2px 0
+  }
+
+  /* ---------- toast ---------- */
+  .toast{
+    position:absolute;left:50%;bottom:92px;transform:translate(-50%,16px);z-index:30;opacity:0;pointer-events:none;
+    background:rgba(21,20,15,.94);color:#FFF4E9;font-size:12px;font-weight:600;padding:10px 15px;border-radius:999px;
+    transition:.28s;white-space:nowrap;box-shadow:0 12px 30px -12px rgba(0,0,0,.6)
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- shot mode / responsive ---------- */
+  body.shot .side{display:none}
+  body.shot .stage{padding:0}
+  body.shot .device{width:392px;height:820px;padding:0;border-radius:0;box-shadow:none;background:none}
+  body.shot .screenwrap{border-radius:0}
+  body.shot *,body.shot *::before,body.shot *::after{animation:none!important;transition:none!important}
+
+  @media (max-width:860px){
+    body{overflow:auto;display:block}
+    .stage{padding:0;display:block}
+    .side{display:none}
+    .device{width:100%;height:100dvh;padding:0;border-radius:0;box-shadow:none;background:var(--paper)}
+    .screenwrap{border-radius:0;height:100%}
+    .app{inset:42px 0 0 0}
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <aside class="side">
+    <div class="brand-line">
+      <div class="mark-logo">З</div>
+      <div>
+        <div class="brand-name">ЗНАК</div>
+        <div class="brand-sub">макет · v0.1</div>
+      </div>
+    </div>
+    <h1>Люди, с которыми <em>совпадаешь</em> по сути</h1>
+    <p>Кликабельный прототип приложения: ключевые теги вместо анкет, прозрачный процент совпадения и чат, который создаётся сам в момент взаимного интереса.</p>
+    <ol class="steps">
+      <li><span class="n">1</span><div><b>Соберите профиль</b> — 5–12 ключевых тегов: дело, ритм жизни, интересы, ценности.</div></li>
+      <li><span class="n">2</span><div><b>Смотрите подбор</b> — карточки ранжируются по числу общих тегов, совпадения подсвечены.</div></li>
+      <li><span class="n">3</span><div><b>Чат создаётся сам</b> — при взаимном интересе, с готовыми фразами для старта.</div></li>
+    </ol>
+    <div class="jump">
+      <button data-jump="welcome">Приветствие</button>
+      <button data-jump="tags">Теги</button>
+      <button data-jump="feed">Подбор</button>
+      <button data-jump="chats">Чаты</button>
+      <button data-jump="profile">Профиль</button>
+      <button data-jump="reset">Сбросить демо</button>
+    </div>
+    <p class="hint">Данные локальные, ничего не отправляется. Теги на экране «Профиль» меняют процент совпадения в реальном времени.</p>
+  </aside>
+
+  <div class="device">
+    <div class="screenwrap" id="screenwrap" data-chrome="none">
+      <div class="statusbar">
+        <span id="clock">9:41</span>
+        <div class="sb-icons">
+          <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.6" y="5" width="3" height="6" rx="1"/><rect x="9.2" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.8" y="0" width="3" height="11" rx="1"/></svg>
+          <svg width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1 3.6a10 10 0 0 1 14 0"/><path d="M3.4 6.2a6.6 6.6 0 0 1 9.2 0"/><circle cx="8" cy="9" r="1" fill="currentColor" stroke="none"/></svg>
+          <svg width="24" height="11" viewBox="0 0 24 11" fill="none"><rect x="0.6" y="0.6" width="19" height="9.8" rx="3" stroke="currentColor" stroke-opacity=".45"/><rect x="2.4" y="2.4" width="14" height="6.2" rx="1.8" fill="currentColor"/><path d="M21.4 3.6v3.8a2 2 0 0 0 0-3.8Z" fill="currentColor" fill-opacity=".5"/></svg>
+        </div>
+      </div>
+
+      <div class="app" id="app"></div>
+
+      <nav class="tabbar" id="tabbar">
+        <button class="tab" data-tab="feed">
+          <svg viewBox="0 0 24 24"><path d="M12 3.5 14.2 9l5.8.4-4.4 3.8 1.4 5.6L12 15.9 7 18.8l1.4-5.6L4 9.4 9.8 9z"/></svg>
+          <span>Подбор</span>
+        </button>
+        <button class="tab" data-tab="chats">
+          <svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4.5 19.5l1.4-4.2A7.5 7.5 0 1 1 20 11.5Z"/></svg>
+          <span>Чаты</span>
+          <i class="badge" id="tabBadge" style="display:none">1</i>
+        </button>
+        <button class="tab" data-tab="profile">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20a7.4 7.4 0 0 1 14.4 0"/></svg>
+          <span>Профиль</span>
+        </button>
+      </nav>
+
+      <div class="homebar"></div>
+      <div class="sheet-layer" id="sheetLayer"></div>
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+   ЗНАК — прототип. Все данные локальные.
+   ========================================================================= */
+
+const TAGS = {
+  'Дело': ['продукт','дизайн','разработка','маркетинг','тексты','музыка','кино','фото','преподавание','стартап'],
+  'Ритм жизни': ['ранние подъёмы','ночные совы','спортзал','бег','велосипед','йога','путешествия','домосед'],
+  'Интересы': ['спешелти-кофе','настолки','джаз','выставки','гастроужины','походы','винил','книги'],
+  'Ценности': ['юмор','честность','тишина','амбиции','спокойствие','семья','свобода']
+};
+
+const PEOPLE = [
+  {
+    id:'anya', name:'Аня', age:28, role:'Продуктовый дизайнер', city:'Москва', inFeed:true,
+    a:'#F6C6AE', b:'#DB6F4E', initials:'А',
+    tags:['дизайн','спешелти-кофе','выставки','бег','юмор','книги','ранние подъёмы'],
+    bio:'Скетчу город по утрам, потом ищу лучший фильтр в районе. Люблю длинные прогулки и разговоры без спешки.',
+    openers:[
+      'Покажешь пару страниц скетчбука? Взамен угощаю фильтром.',
+      'Проверим новую кофейню на Покровке в субботу?'
+    ],
+    replies:[
+      'О, это лучший план на неделю. Я как раз освободилась в субботу.',
+      'Скетчбук покажу, но предупреждаю: там половина — кофейные стаканы.',
+      'Кстати, на выставке в «Винзаводе» есть зал про утопии — тебе зайдёт.'
+    ]
+  },
+  {
+    id:'liza', name:'Лиза', age:26, role:'Продюсер документального кино', city:'Москва', inFeed:true,
+    a:'#D9CFE8', b:'#8C6FB8', initials:'Л',
+    tags:['кино','тексты','путешествия','гастроужины','амбиции','выставки','юмор'],
+    bio:'Собираю чужие истории и снимаю документалки. В отпуск — только с рюкзаком, без плана.',
+    openers:[
+      'Расскажи историю, которую никто ещё не снял.',
+      'Гастроужин на этой неделе: соберёмся?'
+    ],
+    replies:[
+      'У меня как раз накопилось три таких истории. Начинаю с самой странной.',
+      'Только не в четверг — у меня монтаж до ночи.',
+      'Ты сейчас на выставке был? Я ищу героя для короткометражки.'
+    ]
+  },
+  {
+    id:'daniel', name:'Даниэль', age:33, role:'Разработчик', city:'Москва', inFeed:true,
+    a:'#B9D6C8', b:'#3F7A63', initials:'Д',
+    tags:['разработка','стартап','настолки','бег','велосипед','честность','спешелти-кофе'],
+    bio:'Днём код, вечером набережная, по пятницам — настолки до утра. Ценю, когда говорят прямо.',
+    openers:[
+      'Какая настолка последняя тебя сломала?',
+      'Пятница: настолки или пробежка по набережной?'
+    ],
+    replies:[
+      'Вчера играли в «Дюну» шесть часов. Я до сих пор не отошёл.',
+      'Пробежка лучше: на набережной сейчас пусто и холодно, идеально.',
+      'Слушай, а ты в настолки вообще играешь или только кофе пьёшь?'
+    ]
+  },
+  {
+    id:'mark', name:'Марк', age:31, role:'Звукорежиссёр', city:'Москва', inFeed:true,
+    a:'#BFD3EA', b:'#4A6F9C', initials:'М',
+    tags:['музыка','джаз','винил','кино','ночные совы','юмор','тексты'],
+    bio:'Пишу музыку для чужих фильмов, свою слушаю на виниле. Работаю ночью, утром сплю.',
+    openers:[
+      'Что ставишь на вертушку, когда надо думать?',
+      'Твой график выдержит мои ночные сессии?'
+    ],
+    replies:[
+      'Билл Эванс, всегда. Иногда переключаюсь на что-то совсем шумное.',
+      'Ночью у меня лучшие идеи. Главное — не начинать разговор в восемь утра.',
+      'Есть винил, который тебе обязательно нужно услышать.'
+    ]
+  },
+  {
+    id:'timur', name:'Тимур', age:30, role:'Основатель маленьких проектов', city:'Москва', inFeed:false,
+    a:'#EBD7B4', b:'#B98A3F', initials:'Т',
+    tags:['маркетинг','стартап','джаз','гастроужины','свобода','юмор'],
+    bio:'Запускаю маленькие проекты, люблю джаз и длинные ужины.',
+    openers:[
+      'Какой проект запускаешь сейчас?',
+      'Джаз-клуб в пятницу — пойдём?'
+    ],
+    replies:[
+      'Сейчас как раз собираю сервис для музыкантов. Расскажу за ужином.',
+      'В пятницу в «Доме культуры» играют — должно быть хорошо.',
+      'Кстати, у тебя есть любимый альбом, который слушаешь только целиком?'
+    ]
+  },
+  {
+    id:'sonya', name:'Соня', age:27, role:'Куратор выставок', city:'Москва', inFeed:false,
+    a:'#CFE0D6', b:'#5D8C74', initials:'С',
+    tags:['выставки','книги','тексты','юмор','спешелти-кофе','музейное'],
+    bio:'Собираю выставки и разговоры о них. Кофе — часть рабочего процесса.',
+    openers:[
+      'Что тебя цепляет в выставках: идея или пространство?',
+      'Пойдём на открытие в четверг?'
+    ],
+    replies:[
+      'Идея, но только если пространство её не убивает.',
+      'В четверг будет шумно, зато интересно. Я буду у входа.',
+      'Кстати, у меня есть лишний каталог с прошлой выставки — тебе отложить?'
+    ]
+  }
+];
+
+const FIRST_MSG = {
+  anya:'Привет! Вижу, у нас совпали выставки и кофе — ты уже был на «Городе утопий»?',
+  liza:'Привет! Пять общих тегов — это уже заявка. Что смотришь сейчас из кино?',
+  daniel:'Привет! Ты тоже бегаешь по набережной? Ищу компанию на утро.',
+  mark:'Привет. Судя по тегам, мы оба за длинные разговоры. С чего начнём?',
+  sonya:'Привет! Твои теги — прямо моя полка. Ты в курсе, что в «Гараже» новая выставка?'
+};
+PEOPLE.forEach(p=>{ p.first = FIRST_MSG[p.id] || p.replies[0]; });
+
+const ME = { name:'Кирилл', tags:['дизайн','спешелти-кофе','выставки','бег','юмор'], city:'Москва' };
+
+const state = {
+  screen:'welcome',
+  tagsBack:'feed',
+  myTags:new Set(ME.tags),
+  decided:new Set(),
+  chats:{},           // id -> { msgs:[], unread, createdAt }
+  activeChat:null,
+  chatCounters:{},    // id -> reply index
+  lastMatch:null
+};
+
+/* ---------- helpers ---------- */
+const $ = (s)=>document.querySelector(s);
+const app = $('#app');
+const wrap = $('#screenwrap');
+const esc = (s)=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const person = (id)=>PEOPLE.find(p=>p.id===id);
+const now = ()=> new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+const avatar = (p,cls='')=>`<div class="avatar ${cls}" style="--a:${p.a};--b:${p.b}">${esc(p.initials)}</div>`;
+
+function score(p){
+  const mine = state.myTags, theirs = new Set(p.tags);
+  let shared = 0;
+  mine.forEach(t=>{ if(theirs.has(t)) shared++; });
+  const base = Math.min(mine.size, p.tags.length) || 1;
+  const pct = Math.round(46 + 54 * (shared / base));
+  return { pct: Math.max(46, Math.min(98, pct)), shared };
+}
+function sharedTags(p){ return p.tags.filter(t=>state.myTags.has(t)); }
+function othersTags(p){ return p.tags.filter(t=>!state.myTags.has(t)); }
+function rankedFeed(){
+  return PEOPLE.filter(p=>p.inFeed && !state.decided.has(p.id))
+    .map(p=>({p, ...score(p)}))
+    .sort((a,b)=> b.pct - a.pct || b.shared - a.shared);
+}
+function totalUnread(){ return Object.values(state.chats).reduce((n,c)=>n+(c.unread||0),0); }
+
+function timeOf(ts){
+  const d = new Date(ts||Date.now()), n = new Date();
+  if(d.toDateString()===n.toDateString())
+    return d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+  const y = new Date(n.getTime()-86400000);
+  if(d.toDateString()===y.toDateString()) return 'вчера';
+  return d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'});
+}
+function whenOf(m){ return m.label || timeOf(m.ts); }
+
+/* ---------- screens ---------- */
+function screenWelcome(){
+  return `
+  <section class="screen welcome">
+    <div class="welcome-top">
+      <div class="wl-brand"><span class="wl-dot">З</span> ЗНАК</div>
+      <span class="wl-ver">прототип</span>
+    </div>
+    <h2>Люди, с которыми<br><span>совпадаешь</span> по сути</h2>
+    <p class="lede">Никаких длинных анкет. Только ключевые теги — и подбор, в котором видно, почему вы друг другу подходите.</p>
+
+    <div class="hero-cards">
+      <div class="mini ghost"></div>
+      <div class="mini main">
+        <div class="mini-photo" style="--a:#F6C6AE;--b:#DB6F4E">
+          <b>А</b><em>98%</em>
+        </div>
+        <div class="mini-body">
+          <div class="nm">Аня, 28 <small>дизайнер</small></div>
+          <div class="tg"><i class="h">выставки</i><i class="h">бег</i><i class="h">кофе</i></div>
+        </div>
+      </div>
+      <div class="float-tag">5 общих тегов · чат создан</div>
+    </div>
+
+    <div class="welcome-actions">
+      <button class="btn btn-primary btn-wide" data-act="start">Собрать профиль
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+      </button>
+      <button class="btn btn-ghost" data-act="demo">Посмотреть, как это работает</button>
+    </div>
+  </section>`;
+}
+
+function screenTags(){
+  const n = state.myTags.size;
+  const fromProfile = state.tagsBack === 'profile';
+  const groups = Object.entries(TAGS).map(([name,list])=>`
+    <div class="group">
+      <div class="group-head"><span class="eyebrow">${esc(name)}</span><span>${list.filter(t=>state.myTags.has(t)).length} выбрано</span></div>
+      <div class="chips">
+        ${list.map(t=>`<button class="chip" aria-pressed="${state.myTags.has(t)}" data-tag="${esc(t)}"><span class="plus">${state.myTags.has(t)?'✓':'+'}</span>${esc(t)}</button>`).join('')}
+      </div>
+    </div>`).join('');
+
+  return `
+  <section class="screen">
+    <div class="topbar">
+      <button class="icon-btn" data-act="back" aria-label="Назад">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="progress"><i style="width:${fromProfile?100:50}%"></i></div>
+      <span class="step-label">${fromProfile?'профиль':'шаг 1 из 2'}</span>
+    </div>
+    <div class="tags-head">
+      <span class="eyebrow">${fromProfile?'Редактирование':'Знакомство'}</span>
+      <h2>Ваши ключевые теги</h2>
+      <p>Отметьте 5–12. Чем точнее теги, тем меньше случайных людей в подборе.</p>
+    </div>
+    <div class="scroll">
+      ${groups}
+      <div style="height:8px"></div>
+    </div>
+    <div class="sticky-foot">
+      <div class="counter">
+        <span>Выбрано: <b>${n}</b> · минимум 3</span>
+        <span>совпадение считается по ним</span>
+      </div>
+      <button class="btn btn-accent btn-wide" data-act="${fromProfile?'save-back':'to-feed'}" ${n<3?'disabled':''}>
+        ${fromProfile?'Сохранить теги':'Найти партнёров'}
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </section>`;
+}
+
+function feedCard(item){
+  if(!item) return '';
+  const {p, pct} = item;
+  const sh = sharedTags(p);
+  const ot = othersTags(p).slice(0,3);
+  const chips = [...sh.map(t=>`<span class="chip shared">${esc(t)}</span>`), ...ot.map(t=>`<span class="chip more">${esc(t)}</span>`)].join('');
+  return `
+  <article class="pcard" id="topCard" data-pid="${p.id}">
+    <div class="phead" style="--a:${p.a};--b:${p.b}">
+      <span class="grad-note">${esc(p.city)}</span>
+      <span class="initials">${esc(p.initials)}</span>
+      <div class="match-pill"><span class="spark">✦</span>${pct}%</div>
+    </div>
+    <div class="pbody">
+      <div class="pname"><h3>${esc(p.name)}</h3><span>${p.age}</span></div>
+      <div class="pmeta">${esc(p.role)}<i></i>${esc(p.city)}</div>
+      <div class="shared-note">${sh.length} ${plural(sh.length,'общий тег','общих тега','общих тегов')}</div>
+      <div class="chips">${chips}</div>
+      <p class="bio">${esc(p.bio)}</p>
+    </div>
+  </article>`;
+}
+
+function screenFeed(){
+  const list = rankedFeed();
+  const top = list[0];
+  return `
+  <section class="screen">
+    <div class="feed-head">
+      <div>
+        <h2>Подбор</h2>
+        <p>по ${state.myTags.size} ${plural(state.myTags.size,'вашему тегу','вашим тегам','вашим тегам')}</p>
+      </div>
+      <button class="filter" data-act="edit-tags">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
+        Теги
+      </button>
+    </div>
+    <div class="card-stack">
+      ${top ? feedCard(top) : `
+        <div class="feed-empty">
+          <div class="dot-big">✓</div>
+          <b>Подбор на сегодня закончился</b>
+          <span>Вы просмотрели всех, кто подходит. Добавьте теги — появятся новые люди.</span>
+          <button class="btn btn-ghost" data-act="edit-tags" style="margin-top:6px">Изменить теги</button>
+        </div>`}
+    </div>
+    ${top ? `
+    <div class="feed-actions">
+      <button class="skip" data-act="skip" aria-label="Пропустить">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <button class="btn btn-accent go" data-act="like">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.2a7.4 7.4 0 0 1-11 6.6L4.5 19.2l1.3-4.2a7.4 7.4 0 1 1 14.7-3.8Z"/></svg>
+        Создать чат
+      </button>
+    </div>` : `<div style="height:16px"></div>`}
+  </section>`;
+}
+
+function screenChats(){
+  const rows = Object.entries(state.chats)
+    .map(([id,c])=>({p:person(id), c, last:c.msgs.filter(m=>m.who!=='sys').slice(-1)[0]}))
+    .filter(x=>x.p)
+    .sort((a,b)=>(b.last?.ts||0)-(a.last?.ts||0));
+
+  return `
+  <section class="screen">
+    <div class="list-head">
+      <h2>Чаты</h2>
+      <p>${rows.length? rows.length+' '+plural(rows.length,'диалог','диалога','диалогов')+' · созданы по совпадению' : 'здесь появятся диалоги по совпадению'}</p>
+    </div>
+    <div class="scroll">
+      ${rows.length ? `<div class="chat-list">${rows.map(({p,c,last})=>{
+        const s = score(p);
+        return `
+        <button class="chat-row ${c.unread?'unread':''}" data-chat="${p.id}">
+          <div class="av-wrap">
+            ${avatar(p)}
+            <span class="av-pct">${s.pct}%</span>
+          </div>
+          <div class="txt">
+            <div class="top"><b>${esc(p.name)}</b><span class="when">${esc(last? whenOf(last) : 'сейчас')}</span></div>
+            <div class="last">${esc(last? last.text : 'Чат создан — напишите первым')}</div>
+          </div>
+          ${c.unread? '<span class="unread-dot"></span>':''}
+        </button>`;
+      }).join('')}</div>` : `
+        <div class="list-empty">
+          <div class="dot-big">✉</div>
+          <b style="color:var(--ink);font-size:16px">Пока пусто</b>
+          <span>Создайте чат из подбора — он появится здесь вместе с общими тегами.</span>
+          <button class="btn btn-primary" data-act="to-feed" style="padding:13px 20px;font-size:14px">Перейти в подбор</button>
+        </div>`}
+      <div style="height:16px"></div>
+    </div>
+  </section>`;
+}
+
+function screenProfile(){
+  const tagGroups = Object.entries(TAGS).filter(([,list])=>list.some(t=>state.myTags.has(t)))
+    .map(([name,list])=>`
+      <div style="margin-bottom:10px">
+        <div class="eyebrow" style="margin-bottom:8px">${esc(name)}</div>
+        <div class="chips">${list.filter(t=>state.myTags.has(t)).map(t=>`<span class="chip" aria-pressed="true">${esc(t)}</span>`).join('')}</div>
+      </div>`).join('');
+
+  return `
+  <section class="screen">
+    <div class="scroll" style="padding-top:6px">
+      <div class="profile-top">
+        <div class="avatar" style="--a:#F3D3BF;--b:#D98E62">К</div>
+        <div>
+          <h2>${esc(ME.name)}, 29</h2>
+          <p>${esc(ME.city)} · ищу людей по интересам</p>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><b>${rankedFeed().length}</b><span>В ПОДБОРЕ</span></div>
+        <div class="stat"><b>${Object.keys(state.chats).length}</b><span>${plural(Object.keys(state.chats).length,'МЭТЧ','МЭТЧА','МЭТЧЕЙ')}</span></div>
+        <div class="stat"><b>${state.myTags.size}</b><span>${plural(state.myTags.size,'ТЕГ','ТЕГА','ТЕГОВ')}</span></div>
+      </div>
+      <div class="rows">
+        <div class="row-item"><span>Показывать меня в подборе</span><button class="switch on" data-act="toggle-me" aria-label="Показывать в подборе"></button></div>
+        <div class="row-item"><span>Только по общим тегам</span><button class="switch on" data-act="noop" aria-label="Только по общим тегам"></button></div>
+        <div class="row-item"><span>Готовность к чату</span><b style="font-weight:650">сразу</b></div>
+      </div>
+      <div class="section-row">
+        <span class="section-label" style="margin:0">Мои ключевые теги</span>
+        <button class="link-btn" data-act="edit-tags">Изменить</button>
+      </div>
+      <div style="padding:0 22px 8px">${tagGroups}</div>
+      <div style="height:10px"></div>
+    </div>
+  </section>`;
+}
+
+function chatHeader(p, s){
+  return `
+  <div class="chat-head">
+    <button class="icon-btn" data-act="to-chats" aria-label="К чатам">
+      <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    ${avatar(p)}
+    <div class="who">
+      <b>${esc(p.name)}</b>
+      <span>совпадение ${s.pct}% · ${s.shared} ${plural(s.shared,'общий тег','общих тега','общих тегов')}</span>
+    </div>
+    <button class="icon-btn more" data-act="noop" aria-label="Ещё">
+      <svg viewBox="0 0 24 24" stroke-width="2.4"><circle cx="5" cy="12" r=".8" fill="currentColor"/><circle cx="12" cy="12" r=".8" fill="currentColor"/><circle cx="19" cy="12" r=".8" fill="currentColor"/></svg>
+    </button>
+  </div>
+  <div class="chat-tags">
+    ${sharedTags(p).map(t=>`<i>${esc(t)}</i>`).join('')}
+    ${othersTags(p).slice(0,2).map(t=>`<i class="mut">${esc(t)}</i>`).join('')}
+  </div>`;
+}
+
+function screenChat(){
+  const id = state.activeChat;
+  const p = person(id);
+  if(!p) return screenChats();
+  const s = score(p);
+  const c = state.chats[id];
+  const msgs = c.msgs;
+  const firstMsg = msgs.filter(m=>m.who!=='sys');
+  return `
+  <section class="screen">
+    ${chatHeader(p, s)}
+    ${firstMsg.length < 4 ? `
+    <div class="why">
+      <span class="why-ic">✦</span>
+      <div class="why-txt">
+        <b>Почему вы совпали</b>
+        <span>${sharedTags(p).map(esc).join(' · ')}</span>
+      </div>
+    </div>` : ''}
+    <div class="msgs" id="msgs">
+      ${msgs.map(m => m.who==='sys'
+        ? `<div class="sys">${esc(m.text)}</div>`
+        : `<div class="bubble ${m.who}">${esc(m.text)}</div>`).join('')}
+    </div>
+    <div class="composer-wrap">
+      ${firstMsg.length<2 ? `<div class="quick">
+        ${p.openers.map(o=>`<button data-quick="${esc(o)}">${esc(o)}</button>`).join('')}
+      </div>`:''}
+      <div class="composer">
+        <input id="msgInput" type="text" placeholder="Написать сообщение…" autocomplete="off"/>
+        <button class="send" data-act="send" aria-label="Отправить">
+          <svg viewBox="0 0 24 24"><path d="M4.5 12h14M13 6.5l6 5.5-6 5.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>`;
+}
+
+/* ---------- match sheet ---------- */
+function matchSheet(item){
+  const {p, pct} = item;
+  return `
+  <div class="scrim" data-act="close-sheet"></div>
+  <div class="sheet">
+    <div class="sheet-grab"></div>
+    <div class="pair">
+      <div class="avatar" style="--a:#F3D3BF;--b:#D98E62">К</div>
+      <div class="pct" style="--p:${pct}"><b>${pct}<small>%</small></b></div>
+      ${avatar(p)}
+    </div>
+    <h3>Это взаимно</h3>
+    <p class="sub">Вы и ${esc(p.name)} совпали по ${sharedTags(p).length} ${plural(sharedTags(p).length,'тегу','тегам','тегам')} — мы уже открыли диалог.</p>
+    <div class="created-pill">
+      <svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+      Чат создан автоматически
+    </div>
+    <div class="openers">
+      <div class="lbl">Начните с этого</div>
+      ${p.openers.map(o=>`<button class="opener" data-opener="${esc(o)}"><span>→</span>${esc(o)}</button>`).join('')}
+    </div>
+    <div class="sheet-actions">
+      <button class="btn btn-accent btn-wide" data-act="open-chat">Открыть чат</button>
+      <button class="btn btn-ghost" data-act="close-sheet">Вернуться в подбор</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- rendering ---------- */
+function render(){
+  const map = {welcome:screenWelcome, tags:screenTags, feed:screenFeed, chats:screenChats, profile:screenProfile, chat:screenChat};
+  app.innerHTML = (map[state.screen] || screenWelcome)();
+  wrap.dataset.chrome = ['feed','chats','profile'].includes(state.screen) ? 'tabs' : 'none';
+
+  const tab = state.screen==='chat' ? 'chats' : state.screen;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===tab));
+  const badge = $('#tabBadge');
+  const unread = totalUnread();
+  badge.style.display = unread ? 'grid' : 'none';
+  badge.textContent = unread;
+
+  if(state.screen==='chat'){ scrollMsgs(); }
+}
+
+function scrollMsgs(){
+  requestAnimationFrame(()=>{
+    const m = $('#msgs');
+    if(m) m.scrollTop = m.scrollHeight;
+  });
+}
+
+function go(screen){
+  state.screen = screen;
+  render();
+}
+
+/* ---------- actions ---------- */
+function ensureChat(id){
+  if(!state.chats[id]){
+    const p = person(id);
+    const s = score(p);
+    state.chats[id] = {
+      unread:0,
+      createdAt:Date.now(),
+      msgs:[
+        {who:'sys', text:'Чат создан по совпадению тегов', ts:Date.now()},
+        {who:'them', text:p.first, ts:Date.now()}
+      ]
+    };
+    state.chatCounters[id] = 1;
+  }
+  return state.chats[id];
+}
+
+function toast(text){
+  const t = $('#toast');
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>t.classList.remove('show'), 1900);
+}
+
+function openMatch(item){
+  state.lastMatch = item;
+  const layer = $('#sheetLayer');
+  layer.innerHTML = matchSheet(item);
+  layer.classList.add('open');
+}
+
+function like(id){
+  const p = person(id);
+  const item = {p, ...score(p)};
+  state.decided.add(id);
+  ensureChat(id);
+  state.chats[id].unread = 0;
+  if(state.screen==='feed') render();
+  openMatch(item);
+}
+
+function skip(id){
+  state.decided.add(id);
+  const card = $('#topCard');
+  if(card && card.dataset.pid===id){
+    const dir = -1;
+    card.classList.add('leaving');
+    card.style.transform = `translate(${dir*440}px,-40px) rotate(${dir*16}deg)`;
+    setTimeout(()=>render(), 240);
+  } else render();
+}
+
+function openChat(id){
+  ensureChat(id);
+  state.chats[id].unread = 0;
+  state.activeChat = id;
+  $('#sheetLayer').classList.remove('open');
+  $('#sheetLayer').innerHTML = '';
+  go('chat');
+}
+
+function sendMessage(text){
+  const id = state.activeChat;
+  if(!id || !text.trim()) return;
+  const c = state.chats[id];
+  c.msgs.push({who:'me', text:text.trim(), ts:Date.now()});
+  render();
+  const p = person(id);
+  window.setTimeout(()=>{
+    const m = $('#msgs');
+    if(state.screen==='chat' && m){
+      const t = document.createElement('div');
+      t.className='typing'; t.innerHTML='<i></i><i></i><i></i>';
+      m.appendChild(t); m.scrollTop = m.scrollHeight;
+    }
+  }, 380);
+  window.setTimeout(()=>{
+    const idx = state.chatCounters[id] ?? 0;
+    const reply = p.replies[idx % p.replies.length] || 'Интересно, расскажи ещё :)';
+    state.chatCounters[id] = idx + 1;
+    c.msgs.push({who:'them', text:reply, ts:Date.now()});
+    if(state.screen==='chat') render();
+    else c.unread = (c.unread||0) + 1;
+  }, 1750);
+}
+
+function plural(n, one, few, many){
+  const m10 = n % 10, m100 = n % 100;
+  if(m10===1 && m100!==11) return one;
+  if(m10>=2 && m10<=4 && (m100<10 || m100>=20)) return few;
+  return many;
+}
+
+/* ---------- events ---------- */
+// слушаем на всём экране: шит мэтча лежит рядом с app, вне его
+wrap.addEventListener('click', (e)=>{
+  const tagBtn = e.target.closest('[data-tag]');
+  if(tagBtn){
+    const t = tagBtn.dataset.tag;
+    if(state.myTags.has(t)) state.myTags.delete(t); else state.myTags.add(t);
+    tagBtn.setAttribute('aria-pressed', state.myTags.has(t));
+    tagBtn.querySelector('.plus').textContent = state.myTags.has(t) ? '✓' : '+';
+    // update counter + CTA without full re-render (keeps scroll position)
+    const n = state.myTags.size;
+    const counter = document.querySelector('.sticky-foot .counter b');
+    if(counter) counter.textContent = n;
+    const cta = document.querySelector('.sticky-foot .btn');
+    if(cta) cta.disabled = n < 3;
+    const head = document.querySelector('.tags-head p');
+    if(head) head.textContent = n<3
+      ? `Нужно ещё ${3-n} ${plural(3-n,'тег','тега','тегов')} — минимум для подбора.`
+      : 'Отметьте 5–12. Чем точнее теги, тем меньше случайных людей в подборе.';
+    return;
+  }
+
+  const chatRow = e.target.closest('[data-chat]');
+  if(chatRow){ openChat(chatRow.dataset.chat); return; }
+
+  const quick = e.target.closest('[data-quick]');
+  if(quick){ sendMessage(quick.dataset.quick); return; }
+
+  const opener = e.target.closest('[data-opener]');
+  if(opener){
+    const id = state.lastMatch?.p.id;
+    if(id){ openChat(id); setTimeout(()=>sendMessage(opener.dataset.opener), 260); }
+    return;
+  }
+
+  const tabBtn = e.target.closest('[data-tab]');
+  if(tabBtn){ go(tabBtn.dataset.tab); return; }
+
+  const btn = e.target.closest('[data-act]');
+  if(!btn) return;
+  const act = btn.dataset.act;
+
+  if(act==='start'){ state.tagsBack='welcome'; go('tags'); }
+  else if(act==='demo'){ go('feed'); }
+  else if(act==='to-feed'){ go('feed'); }
+  else if(act==='to-chats'){ go('chats'); }
+  else if(act==='back'){ go(state.tagsBack); }
+  else if(act==='save-back'){ state.tagsBack='profile'; go('profile'); toast('Теги обновлены — подбор пересчитан'); }
+  else if(act==='edit-tags'){ state.tagsBack = state.screen==='profile' ? 'profile' : 'feed'; go('tags'); }
+  else if(act==='like'){
+    const top = document.querySelector('#topCard');
+    if(top) like(top.dataset.pid);
+  }
+  else if(act==='skip'){
+    const top = document.querySelector('#topCard');
+    if(top) skip(top.dataset.pid);
+  }
+  else if(act==='close-sheet'){ $('#sheetLayer').classList.remove('open'); $('#sheetLayer').innerHTML=''; }
+  else if(act==='open-chat'){ const id = state.lastMatch?.p.id; if(id) openChat(id); }
+  else if(act==='send'){
+    const input = $('#msgInput');
+    if(input){ sendMessage(input.value); }
+  }
+  else if(act==='toggle-me'){
+    btn.classList.toggle('on');
+    toast(btn.classList.contains('on') ? 'Вы снова в подборе' : 'Вы скрыты из подбора');
+  }
+});
+
+app.addEventListener('keydown', (e)=>{
+  if(e.target && e.target.id==='msgInput' && e.key==='Enter'){
+    e.preventDefault();
+    sendMessage(e.target.value);
+  }
+});
+
+// swipe on card
+(function swipe(){
+  let startX=0, startY=0, dx=0, dy=0, active=false, card=null, id=null;
+  const THRESH = 84;
+
+  app.addEventListener('pointerdown', (e)=>{
+    card = e.target.closest('#topCard');
+    if(!card || e.target.closest('button')) return;
+    active = true; id = card.dataset.pid;
+    startX = e.clientX; startY = e.clientY; dx = dy = 0;
+    card.classList.add('dragging');
+    card.setPointerCapture?.(e.pointerId);
+  });
+  app.addEventListener('pointermove', (e)=>{
+    if(!active || !card) return;
+    dx = e.clientX - startX; dy = e.clientY - startY;
+    card.style.transform = `translate(${dx}px, ${dy*0.35}px) rotate(${dx/22}deg)`;
+  });
+  const end = ()=>{
+    if(!active || !card) return;
+    active = false;
+    card.classList.remove('dragging');
+    const el = card, pid = id;
+    card = null;
+    if(Math.abs(dx) > THRESH){
+      const dir = dx > 0 ? 1 : -1;
+      el.classList.add('leaving');
+      el.style.transform = `translate(${dir*460}px,-60px) rotate(${dir*18}deg)`;
+      setTimeout(()=>{
+        if(dir>0) like(pid); else { state.decided.add(pid); render(); }
+      }, 230);
+    } else {
+      el.style.transform = '';
+    }
+  };
+  app.addEventListener('pointerup', end);
+  app.addEventListener('pointercancel', end);
+  app.addEventListener('pointerleave', ()=>{ if(active) end(); });
+})();
+
+/* ---------- boot ---------- */
+function boot(){
+  const params = new URLSearchParams(location.search);
+  if(params.get('shot')==='1') document.body.classList.add('shot');
+
+  // демо-чаты «из прошлого»
+  const dayAgo = Date.now() - 86400000;
+  const at = (h,m)=>{ const d = new Date(); d.setHours(h,m,0,0); return d.getTime(); };
+  if(person('timur')){
+    state.chats['timur'] = { unread:1, createdAt:dayAgo, msgs:[
+      {who:'sys', text:'Совпадение 57% · 1 общий тег', ts:dayAgo},
+      {who:'them', text:'Привет! Ты тоже по вторникам в «Гараже»?', ts:at(8,12)}
+    ]};
+    state.chatCounters['timur'] = 1;
+  }
+  if(person('sonya')){
+    state.chats['sonya'] = { unread:0, createdAt:dayAgo, msgs:[
+      {who:'sys', text:'Совпадение 78% · 3 общих тега', ts:dayAgo},
+      {who:'them', text:'Привет! Ты в курсе, что в «Гараже» открылась новая выставка?', ts:dayAgo},
+      {who:'me', text:'Видел афишу, но не дошёл. Стоит идти?', ts:dayAgo+240000},
+      {who:'them', text:'Стоит. Только в будни — в выходные там не протолкнуться.', ts:dayAgo+600000}
+    ]};
+    state.chatCounters['sonya'] = 1;
+  }
+  const s = params.get('s');
+  const p = params.get('p');
+  if(s==='tags'){ state.tagsBack='welcome'; }
+  if(s==='chat' && p){ state.activeChat=p; ensureChat(p); state.chats[p].unread=0; state.screen='chat'; }  else if(s && ['welcome','tags','feed','chats','profile'].includes(s)) state.screen=s;
+  render();
+  if(s==='match' && p){
+    const pp = person(p);
+    if(pp){ state.screen='feed'; render(); openMatch({p:pp, ...score(pp)}); }
+  }
+  else if(s==='match'){
+    state.screen='feed'; render();
+    const top = rankedFeed()[0];
+    if(top) openMatch(top);
+  }
+
+  const clock = $('#clock');
+  const fixed = params.get('clock');
+  if(fixed){ clock.textContent = fixed; }
+  else if(params.get('shot')==='1'){ clock.textContent = '9:41'; }
+  else {
+    const tick = ()=>{ clock.textContent = new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}); };
+    tick(); setInterval(tick, 20000);
+  }
+}
+
+document.querySelectorAll('[data-jump]').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    const v = b.dataset.jump;
+    if(v==='reset'){ state.decided.clear(); state.myTags = new Set(ME.tags); state.chats={}; state.activeChat=null; boot(); return; }
+    if(v==='tags'){ state.tagsBack='welcome'; }
+    state.screen = v; render();
+  });
+});
+
+boot();
+</script>
+</body>
+</html>

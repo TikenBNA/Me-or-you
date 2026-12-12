@@ -1,0 +1,13 @@
+# Только секреты и генерируемые артефакты. Всё остальное коммитим.
+.env
+.env.local
+*.key
+*.pem
+*.zip
+dist/
+dist-tg/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+node_modules/
