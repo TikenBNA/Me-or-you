@@ -1,4 +1,4 @@
-﻿import { validateInitData } from './validate.js';
+import { validateInitData } from './validate.js';
 
 const json = (body, status = 200, extra = {}) =>
   new Response(JSON.stringify(body), {
@@ -58,6 +58,15 @@ async function notify(env, userId, text) {
       body: JSON.stringify({ chat_id: userId, text, disable_web_page_preview: true }),
     });
   } catch (e) { /* уведомление не критично */ }
+}
+
+async function notifyAdmin(env, kv, text) {
+  let chatId = Number(env.ADMIN_CHAT_ID || 0);
+  if (!chatId && kv) {
+    const saved = await kv.get('admin:chat');
+    if (saved) chatId = Number(saved);
+  }
+  if (chatId) await notify(env, chatId, text);
 }
 
 async function rateLimit(kv, userId, limit = 30, scope = 'all') {
@@ -134,6 +143,7 @@ export default {
     if (path.startsWith('/api/admin/')) {
       if (!who.admin) return json({ ok: false, error: 'forbidden' }, 403, cors);
       if (!kv) return json({ ok: false, error: 'no_storage' }, 500, cors);
+      await kv.put('admin:chat', String(who.user.id)).catch(() => {});
 
       if (path === '/api/admin/selfies' && request.method === 'GET') {
         const status = url.searchParams.get('status') || 'pending';
@@ -291,6 +301,7 @@ export default {
         photo, status: 'pending', at: Date.now(),
       };
       await kv.put('selfie:' + id, JSON.stringify(item));
+      await notifyAdmin(env, kv, 'Новая заявка на селфи: ' + (item.name || 'без имени') + ', ' + (item.age || '—'));
       return json({ ok: true, id }, 200, cors);
     }
 
@@ -305,7 +316,7 @@ export default {
         status: 'new', action: null, at: Date.now(),
       };
       await kv.put('report:' + id, JSON.stringify(item));
-      await notify(env, env.ADMIN_CHAT_ID || 0, 'Новая жалоба: ' + item.reason + ' на @' + item.toUsername);
+      await notifyAdmin(env, kv, 'Новая жалоба: ' + item.reason + ' на @' + item.toUsername);
       return json({ ok: true, id }, 200, cors);
     }
 

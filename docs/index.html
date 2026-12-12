@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="build" content="v5.7-2026-12-12"/>
+<meta name="build" content="v5.8-2026-12-12"/>
 <script>window.KTEM_API = "https://ktebe-api.tikenbna.workers.dev";</script>
 <meta http-equiv="Cache-Control" content="no-store"/>
-<title>К тебе или ко мне — макет v5.7</title>
+<title>К тебе или ко мне — макет v5.8</title>
 <style>
   :root{
     --bg:#0A0810;
@@ -445,6 +445,16 @@
   /* ================= profile ================= */
   .profile-top{display:flex;align-items:center;gap:14px;padding:6px 22px 16px}
   .profile-top .avatar{width:64px;height:64px;font-size:23px;border:1.5px solid rgba(255,255,255,.12)}
+  .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+  .photo-row{display:flex;align-items:center;gap:12px;margin:2px 22px 16px}
+  .photo-pick{
+    width:64px;height:64px;flex:0 0 auto;border-radius:20px;overflow:hidden;cursor:pointer;
+    border:1px dashed rgba(255,255,255,.22);background:rgba(255,255,255,.04);color:#8F86A0;
+    display:grid;place-items:center;font-size:24px;font-weight:300;padding:0
+  }
+  .photo-pick img{width:100%;height:100%;object-fit:cover;display:block}
+  .photo-row b{display:block;font-size:13px;font-weight:650}
+  .photo-row small{display:block;margin-top:3px;font-size:11px;line-height:1.45;color:var(--muted)}
   .profile-top h2{margin:0;font-size:21px;letter-spacing:-.035em;font-weight:700}
   .profile-top p{margin:4px 0 0;font-size:11.5px;color:var(--muted)}
   .badges{display:flex;gap:6px;margin-top:7px}
@@ -745,7 +755,7 @@
       <div class="mark">К⇄М</div>
       <div>
         <div class="brand-name">К ТЕБЕ ИЛИ КО МНЕ</div>
-        <div class="brand-sub">макет · v5.7 · Минск</div>
+        <div class="brand-sub">макет · v5.8 · Минск</div>
       </div>
     </div>
     <h1>Один вечер.<br><em>По-честному.</em></h1>
@@ -771,15 +781,15 @@
       <button data-jump="reset">Сбросить</button>
     </div>
     <div class="changelog">
-      <span class="eyebrow">Что нового в v5.7</span>
+      <span class="eyebrow">Что нового в v5.8</span>
       <ul>
+        <li>Фото профиля: видно после мэтча</li>
         <li>Живые чаты между реальными людьми</li>
+        <li>Заявки и жалобы приходят админу в бот</li>
         <li>Лента и взаимные лайки на сервере</li>
-        <li>Уведомления в боте</li>
         <li>Удаление аккаунта</li>
-        <li>Селфи-модерация и жалобы</li>
       </ul>
-      <div class="build">сборка v5.7 · 12.12.2026</div>
+      <div class="build">сборка v5.8 · 12.12.2026</div>
     </div>
     <p class="hint">Данные локальные, ничего не отправляется. Демо-профили вымышлены. 18+</p>
   </aside>
@@ -1000,6 +1010,7 @@ const state = {
   verifyStatus:'none',
   verifyRejectReason:'',
   selfiePhoto:null,
+  profilePhoto:null,
   verifyStep:1,
   verifyBusy:false,
   serverPeople:{},
@@ -1094,6 +1105,7 @@ async function syncFromServer(){
 function mapServerPerson(p){
   return {
     id: 'u' + p.id, serverId: p.id, name: p.name || 'Без имени', age: p.age || 25,
+    initials: (p.name || '?').slice(0, 1).toUpperCase(), a: '#8A3E63', b: '#2B1226',
     city: p.city || 'Минск', gender: p.gender || 'm', tags: p.tags || [],
     first: 'Привет', place: 'any', km: 1, verified: false, likedMe: false,
     photo: p.photo || null,
@@ -1118,7 +1130,7 @@ function publishProfile(){
   if(!API || !IN_TG) return;
   apiCall('/api/profile', { body: {
     name: ME.name, age: ME.age, gender: state.gender, seeking: state.seeking,
-    city: ME.city, tags: [...state.myTags], photo: state.selfiePhoto || null
+    city: ME.city, tags: [...state.myTags], photo: state.profilePhoto || state.selfiePhoto || null
   }}).then(() => loadServerFeed());
 }
 
@@ -1177,7 +1189,7 @@ const app = $('#app');
 const wrap = $('#screenwrap');
 const esc = (s)=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const person = (id)=>(state.serverPeople && state.serverPeople[id]) || PEOPLE.find(p=>p.id===id);
-const avatar = (p,cls='')=>`<div class="avatar ${cls}" style="--a:${p.a};--b:${p.b}">${esc(p.initials)}</div>`;
+const avatar = (p,cls='')=>`<div class="avatar ${cls}" style="--a:${p.a};--b:${p.b}">${p.photo ? `<img src="${p.photo}" alt=""/>` : esc(p.initials)}</div>`;
 const placeLabel = (k)=> (PLACES[k]||PLACES.any).label;
 const placeShort = (k)=> (PLACES[k]||PLACES.any).short;
 
@@ -1305,6 +1317,7 @@ function saveState(){
       seeking: state.seeking,
       place: state.place,
       format: state.format,
+      profilePhoto: state.profilePhoto,
       tags: [...state.myTags],
       chats: state.chats,
       decided: [...state.decided],
@@ -1333,6 +1346,7 @@ function applySaved(s){
   if (s.seeking) state.seeking = s.seeking;
   if (s.place) state.place = s.place;
   if (s.format) state.format = s.format;
+  if (s.profilePhoto) state.profilePhoto = s.profilePhoto;
   if (Array.isArray(s.tags) && s.tags.length) state.myTags = new Set(s.tags);
   if (s.chats && typeof s.chats === 'object') state.chats = s.chats;
   if (Array.isArray(s.decided)) state.decided = new Set(s.decided);
@@ -1358,7 +1372,7 @@ function screenWelcome(){
     </div>
     <div class="welcome-top">
       <div class="wl-brand"><span class="wl-dot">К⇄М</span> 18+</div>
-      <span class="wl-ver">v5.7 · Минск</span>
+      <span class="wl-ver">v5.8 · Минск</span>
     </div>
     <h1>К тебе<br>или <span>ко мне</span></h1>
     <p class="lede">Знакомства на один вечер. Совпадение по настроению и границам, место выбираете сразу — без анкет и переписки на неделю.</p>
@@ -1419,6 +1433,15 @@ function screenSetup(){
       <p>Это видят только те, с кем вы совпадёте. Менять можно в любой момент.</p>
     </div>
     <div class="scroll">
+      <div class="photo-row">
+        <button class="photo-pick" data-act="pick-profile-photo" aria-label="Фото профиля">
+          ${state.profilePhoto ? `<img src="${state.profilePhoto}" alt="фото профиля"/>` : '<span>+</span>'}
+        </button>
+        <div>
+          <b>Фото профиля</b>
+          <small>${state.profilePhoto ? 'Нажмите, чтобы заменить. Видно только после взаимного мэтча.' : 'Показывается только после мэтча. Без фото — только силуэт.'}</small>
+        </div>
+      </div>
       <div class="sect">
         <h3>Кто вы и кого ищете</h3>
         <p class="sub">Так мы показываем только тех, кто ищет вас взаимно</p>
@@ -1636,7 +1659,7 @@ function screenProfile(){
   <section class="screen">
     <div class="scroll" style="padding-top:6px">
       <div class="profile-top">
-        <div class="avatar" style="--a:#8A3E63;--b:#2B1226">К</div>
+        ${avatar({initials:'К', a:'#8A3E63', b:'#2B1226', photo: state.profilePhoto})}
         <div>
           <h2>${esc(ME.name)}, ${ME.age}</h2>
           <p>${esc(ME.city)} · ${state.gender==='f'?'девушка':'парень'} · ищет ${state.seeking==='all'?'всех':state.seeking==='f'?'девушек':'парней'}</p>
@@ -2180,7 +2203,7 @@ function decideAdmin(id, status, reason){
   }
 }
 
-function pickSelfie(){
+function pickSelfie(key = 'selfiePhoto'){
   const input = document.createElement('input');
   input.type = 'file';
   input.accept = 'image/*';
@@ -2188,14 +2211,14 @@ function pickSelfie(){
   input.style.display = 'none';
   input.addEventListener('change', () => {
     const file = input.files && input.files[0];
-    if(file) storeSelfie(file);
+    if(file) storeSelfie(file, key);
     input.remove();
   });
   document.body.appendChild(input);
   input.click();
 }
 
-function storeSelfie(file){
+function storeSelfie(file, key = 'selfiePhoto'){
   const reader = new FileReader();
   reader.onload = () => {
     const img = new Image();
@@ -2206,7 +2229,7 @@ function storeSelfie(file){
       canvas.width = Math.round(img.width * scale);
       canvas.height = Math.round(img.height * scale);
       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-      state.selfiePhoto = canvas.toDataURL('image/jpeg', 0.8);
+      state[key] = canvas.toDataURL('image/jpeg', 0.8);
       render();
     };
     img.onerror = () => toast('Не удалось прочитать фото');
@@ -2765,6 +2788,7 @@ wrap.addEventListener('click', (e)=>{
     state.verifyStep = 2;
     render();
   }
+  else if(act==='pick-profile-photo'){ pickSelfie('profilePhoto'); }
   else if(act==='verify-retake'){ state.selfiePhoto = null; render(); }
   else if(act==='verify-done'){
     const next = state.afterVerify;
@@ -3048,10 +3072,12 @@ document.querySelectorAll('[data-jump]').forEach(b=>{
 });
 
 boot();
-console.log('%cК тебе или ко мне · build v5.7 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
+console.log('%cК тебе или ко мне · build v5.8 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
 </script>
 </body>
 </html>
+
+
 
 
 
