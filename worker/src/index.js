@@ -153,14 +153,21 @@ export default {
       }
       const update = await readJson(request);
       const msg = update && (update.message || update.edited_message);
-      if (msg && msg.chat && msg.chat.id && !msg.from?.is_bot) {
+      if (msg && msg.chat && msg.chat.id && !(msg.from && msg.from.is_bot)) {
+        const raw = String(msg.text || '').trim().toLowerCase();
+        let text = 'Привет! Это «К тебе или ко мне» — знакомства на один вечер в Минске.\n\n18+. Вход через Telegram, без номера и анкет. Нажмите кнопку ниже, чтобы открыть приложение.';
+        if (raw.startsWith('/help')) {
+          text = 'Как это работает:\n\n1. Входите через Telegram — номер не нужен.\n2. Указываете, кто вы и кого ищете, выбираете вечер и теги.\n3. Видите только тех, кто ищет то же самое.\n4. Взаимный лайк открывает чат и фото.\n5. Место встречи выбираете сразу: к тебе или ко мне.\n\n18+. Селфи и фото профиля проверяет модератор.';
+        } else if (raw.startsWith('/rules')) {
+          text = 'Правила коротко:\n\n• Только 18+.\n• Фото профиля видны после мэтча и проходят проверку.\n• Оскорбления, угрозы и обман — блокировка.\n• Жалоба — кнопка «Пожаловаться» в чате.\n• Удалить аккаунт можно в профиле.\n\nНомер телефона мы не запрашиваем.';
+        }
         try {
           await fetch('https://api.telegram.org/bot' + env.BOT_TOKEN + '/sendMessage', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               chat_id: msg.chat.id,
-              text: 'Привет! Это «К тебе или ко мне» — знакомства на один вечер в Минске.\n\n18+. Вход через Telegram, без номера и анкет. Нажмите кнопку ниже, чтобы открыть приложение.',
+              text,
               reply_markup: {
                 inline_keyboard: [[{ text: 'Открыть приложение', web_app: { url: env.APP_URL || 'https://tikenbna.github.io/Me-or-you/' } }]]
               }
@@ -489,6 +496,7 @@ export class ChatRoom {
 
   async webSocketClose(ws) { try { ws.close(); } catch (e) {} }
 }
+
 
 
 

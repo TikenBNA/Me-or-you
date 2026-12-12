@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="build" content="v6.3-2026-12-12"/>
+<meta name="build" content="v6.4-2026-12-12"/>
 <script>window.KTEM_API = window.KTEM_API || "";</script>
 <meta http-equiv="Cache-Control" content="no-store"/>
-<title>К тебе или ко мне — v6.3</title>
+<title>К тебе или ко мне — v6.4</title>
 <style>
   :root{
     --bg:#0A0810;
@@ -761,7 +761,7 @@
       <div class="mark">К⇄М</div>
       <div>
         <div class="brand-name">К ТЕБЕ ИЛИ КО МНЕ</div>
-        <div class="brand-sub">v6.3 · Минск</div>
+        <div class="brand-sub">v6.4 · Минск</div>
       </div>
     </div>
     <h1>Один вечер.<br><em>По-честному.</em></h1>
@@ -789,7 +789,7 @@
     <div class="changelog">
       <span class="eyebrow">Что нового в v6.1</span>
       <ul>
-        <li>«Печатает…» в реальном времени</li>
+        <li>Команды бота: /app, /help, /rules</li>
         <li>Админка по Telegram ID</li>
         <li>Модерация фото профилей</li>
         <li>Правила и политика данных</li>
@@ -1410,7 +1410,7 @@ function screenWelcome(){
     </div>
     <div class="welcome-top">
       <div class="wl-brand"><span class="wl-dot">К⇄М</span> 18+</div>
-      <span class="wl-ver">v6.3 · Минск</span>
+      <span class="wl-ver">v6.4 · Минск</span>
     </div>
     <h1>К тебе<br>или <span>ко мне</span></h1>
     <p class="lede">Знакомства на один вечер. Совпадение по настроению и границам, место выбираете сразу — без анкет и переписки на неделю.</p>
@@ -2660,7 +2660,8 @@ function ensureChat(id){
   if(!state.chats[id]){
     const p = person(id);
     if(p && p.serverId){
-      state.chats[id] = { unread:0, createdAt:Date.now(), place:null, remote:true, peerId:p.serverId, msgs:[] };
+      state.chats[id] = { unread:0, createdAt:Date.now(), place:null, remote:true, peerId:p.serverId,
+        msgs:[{who:'sys', text:'Взаимно · переписка сохранена', ts:Date.now()}] };
       loadRemoteMessages(id);
       return state.chats[id];
     }
@@ -3281,10 +3282,12 @@ document.querySelectorAll('[data-jump]').forEach(b=>{
 });
 
 boot();
-console.log('%cК тебе или ко мне · build v6.3 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
+console.log('%cК тебе или ко мне · build v6.4 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
 </script>
 </body>
 </html>
+
+
 
 
 
