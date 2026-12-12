@@ -90,6 +90,12 @@ pwa = """<meta name="theme-color" content="#0A0810"/>
 </head>"""
 if 'rel="manifest"' not in src:
     src = src.replace("</head>", pwa, 1)
+
+# адрес API (воркер) — подставляется при сборке, если задан
+api_url = os.environ.get("KTEM_API", "").strip()
+if api_url:
+    src = src.replace('window.KTEM_API = window.KTEM_API || "";', f'window.KTEM_API = "{api_url}";', 1)
+
 with open(os.path.join(DIST, "index.html"), "w", encoding="utf-8") as f:
     f.write(src)
 

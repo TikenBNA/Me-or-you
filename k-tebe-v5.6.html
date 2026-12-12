@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="build" content="v5.5-2026-12-12"/>
+<meta name="build" content="v5.6-2026-12-12"/>
 <script>window.KTEM_API = window.KTEM_API || "";</script>
 <meta http-equiv="Cache-Control" content="no-store"/>
-<title>К тебе или ко мне — макет v5.5</title>
+<title>К тебе или ко мне — макет v5.6</title>
 <style>
   :root{
     --bg:#0A0810;
@@ -739,7 +739,7 @@
       <div class="mark">К⇄М</div>
       <div>
         <div class="brand-name">К ТЕБЕ ИЛИ КО МНЕ</div>
-        <div class="brand-sub">макет · v5.5 · Минск</div>
+        <div class="brand-sub">макет · v5.6 · Минск</div>
       </div>
     </div>
     <h1>Один вечер.<br><em>По-честному.</em></h1>
@@ -765,15 +765,15 @@
       <button data-jump="reset">Сбросить</button>
     </div>
     <div class="changelog">
-      <span class="eyebrow">Что нового в v5.5</span>
+      <span class="eyebrow">Что нового в v5.6</span>
       <ul>
+        <li>Данные на сервере: заявки, жалобы, блокировки</li>
         <li>Селфи — настоящее фото с камеры</li>
-        <li>Жалобы с перепиской в админке</li>
-        <li>Модерация селфи у @LadnoVac</li>
+        <li>Модерация у @LadnoVac</li>
         <li>Проверка даты: строго 18+</li>
         <li>Вход через Telegram</li>
       </ul>
-      <div class="build">сборка v5.5 · 12.12.2026</div>
+      <div class="build">сборка v5.6 · 12.12.2026</div>
     </div>
     <p class="hint">Данные локальные, ничего не отправляется. Демо-профили вымышлены. 18+</p>
   </aside>
@@ -1026,6 +1026,62 @@ const TG = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp 
 let IN_TG = false;
 const API = String(window.KTEM_API || '').replace(/\/+$/, '');
 
+async function apiCall(path, opts = {}){
+  if(!API) return null;
+  const initData = (TG && TG.initData) || '';
+  if(!initData) return null;
+  const headers = { 'Content-Type': 'application/json' };
+  let body;
+  if(opts.body){
+    body = JSON.stringify(Object.assign({ initData }, opts.body));
+  } else {
+    headers['X-Init-Data'] = initData;
+  }
+  try {
+    const r = await fetch(API + path, { method: opts.method || (opts.body ? 'POST' : 'GET'), headers, body });
+    const j = await r.json();
+    return (r.ok && j && j.ok) ? j : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function mapServerSelfie(s){
+  return {
+    id: s.id, name: s.name || 'Без имени', username: s.username || 'user',
+    age: s.age || '—', city: s.city || 'Минск', at: s.at, status: s.status,
+    gesture: s.gesture || 'два пальца', photo: s.photo || null,
+    initial: (s.name || '?')[0].toUpperCase(), a: '#8A3E63', b: '#2B1226'
+  };
+}
+
+function mapServerReport(r){
+  return {
+    id: r.id,
+    from: { name: (r.from && r.from.username) || 'user', username: (r.from && r.from.username) || 'user' },
+    to: { name: (r.to && r.to.username) || 'user', username: (r.to && r.to.username) || 'user' },
+    personId: r.to && r.to.id, reason: r.reason, at: r.at, status: r.status,
+    action: r.action || null, transcript: r.transcript || []
+  };
+}
+
+async function syncFromServer(){
+  if(!API || !IN_TG) return;
+  const me = await apiCall('/api/me');
+  if(me && me.verifyStatus && me.verifyStatus !== 'none') state.verifyStatus = me.verifyStatus;
+  if(isAdmin()){
+    const pending = await apiCall('/api/admin/selfies?status=pending');
+    const approved = await apiCall('/api/admin/selfies?status=approved');
+    const rejected = await apiCall('/api/admin/selfies?status=rejected');
+    if(pending) state.adminItems = [
+      ...(pending.items || []), ...((approved && approved.items) || []), ...((rejected && rejected.items) || [])
+    ].map(mapServerSelfie);
+    const rep = await apiCall('/api/admin/reports');
+    if(rep) state.reports = (rep.items || []).map(mapServerReport);
+  }
+  if(['admin','report','profile'].includes(state.screen)) render();
+}
+
 async function verifyOnServer(){
   if(!IN_TG || !API || !TG || !TG.initData) return null;
   try {
@@ -1233,7 +1289,7 @@ function screenWelcome(){
     </div>
     <div class="welcome-top">
       <div class="wl-brand"><span class="wl-dot">К⇄М</span> 18+</div>
-      <span class="wl-ver">v5.5 · Минск</span>
+      <span class="wl-ver">v5.6 · Минск</span>
     </div>
     <h1>К тебе<br>или <span>ко мне</span></h1>
     <p class="lede">Знакомства на один вечер. Совпадение по настроению и границам, место выбираете сразу — без анкет и переписки на неделю.</p>
@@ -2021,6 +2077,10 @@ function decideReport(action){
   state.currentReport = null;
   state.adminMode = 'reports';
   go('admin');
+  if(API && IN_TG){
+    apiCall('/api/admin/report', { body: { id: r.id, action, toId: r.personId, toUsername: r.to.username } })
+      .then(() => syncFromServer());
+  }
 }
 
 function openAdminItem(id){
@@ -2045,6 +2105,9 @@ function decideAdmin(id, status, reason){
   closeSheet();
   render();
   toast(status === 'approved' ? `${it.name}: селфи одобрено` : `${it.name}: заявка отклонена`);
+  if(API && IN_TG){
+    apiCall('/api/admin/selfie', { body: { id, decision: status, reason } }).then(() => syncFromServer());
+  }
 }
 
 function pickSelfie(){
@@ -2532,7 +2595,7 @@ wrap.addEventListener('click', (e)=>{
   else if(act==='report-block'){ decideReport('block'); }
   else if(act==='report-warn'){ decideReport('warn'); }
   else if(act==='report-dismiss'){ decideReport('dismiss'); }
-  else if(act==='admin'){ go('admin'); }
+  else if(act==='admin'){ go('admin'); syncFromServer(); }
   else if(act==='admin-demo'){ state.demoAdmin = true; render(); }
   else if(act==='admin-approve'){ decideAdmin(state.adminCurrent, 'approved'); }
   else if(act==='admin-reject-open'){
@@ -2614,14 +2677,16 @@ wrap.addEventListener('click', (e)=>{
     const id = state.active;
     const p = person(id);
     const c = state.chats[id];
+    const reason = state.reportReason || 'Другое';
+    let transcript = [];
     if(p && c){
-      const transcript = c.msgs.filter(m => m.who !== 'sys').slice(-8).map(m => ({ who: m.who, text: m.text }));
+      transcript = c.msgs.filter(m => m.who !== 'sys').slice(-8).map(m => ({ who: m.who, text: m.text }));
       state.reports.unshift({
         id: 'r' + Date.now(),
         from: { name: ME.name, username: (state.tgUser && state.tgUser.username) || 'you' },
         to: { name: p.name, username: p.username || p.id },
         personId: p.id,
-        reason: state.reportReason || 'Другое',
+        reason,
         at: Date.now(),
         status: 'new',
         action: null,
@@ -2629,6 +2694,11 @@ wrap.addEventListener('click', (e)=>{
       });
     }
     state.reportReason = null;
+    if(API && IN_TG && p){
+      apiCall('/api/report', { body: {
+        toId: p.id, toUsername: p.username || p.id, reason, transcript
+      }});
+    }
     closeSheet();
     toast('Жалоба отправлена · модератор увидит переписку');
   }
@@ -2831,12 +2901,14 @@ function boot(){
   // серверная проверка подписи Telegram (если API подключён)
   if(IN_TG && API){
     verifyOnServer().then(res => {
-      if(!res) return;
-      state.serverVerified = true;
-      state.serverAdmin = !!res.admin;
-      state.tgUser = Object.assign({}, state.tgUser, res.user);
-      if(res.user.first_name && (!state.regName || state.regName === 'Кирилл')) state.regName = res.user.first_name;
-      if(['reg','welcome','profile','admin'].includes(state.screen)) render();
+      if(res){
+        state.serverVerified = true;
+        state.serverAdmin = !!res.admin;
+        state.tgUser = Object.assign({}, state.tgUser, res.user);
+        if(res.user.first_name && (!state.regName || state.regName === 'Кирилл')) state.regName = res.user.first_name;
+        if(['reg','welcome','profile','admin'].includes(state.screen)) render();
+      }
+      syncFromServer();
     });
   }
 }
@@ -2873,10 +2945,11 @@ document.querySelectorAll('[data-jump]').forEach(b=>{
 });
 
 boot();
-console.log('%cК тебе или ко мне · build v5.5 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
+console.log('%cК тебе или ко мне · build v5.6 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
 </script>
 </body>
 </html>
+
 
 
 
