@@ -656,7 +656,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="apple-mobile-web-app-title" content="К⇄М"/>
-</head>
+<style id="tg-shell">html.tg .stage{display:block}</style></head>
 <body>
 <div class="stage">
   <aside class="side">
@@ -743,6 +743,7 @@
   </div>
 </div>
 
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
 /* =========================================================================
    К ТЕБЕ ИЛИ КО МНЕ — прототип. 18+, данные демонстрационные.
@@ -932,8 +933,9 @@ const state = {
 
 /* ---------------- helpers ---------------- */
 const TG = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+let IN_TG = false;
 function tgHaptic(type){
-  if(!TG || !TG.HapticFeedback) return;
+  if(!IN_TG || !TG || !TG.HapticFeedback) return;
   try {
     if(type === 'success') TG.HapticFeedback.notificationOccurred('success');
     else TG.HapticFeedback.impactOccurred(type || 'light');
@@ -1694,7 +1696,7 @@ function blockUser(id){
 }
 
 function syncTgChrome(){
-  if(!TG || !TG.BackButton) return;
+  if(!IN_TG || !TG || !TG.BackButton) return;
   const withBack = ['chat','verify','reg','setup'];
   if(withBack.includes(state.screen)) TG.BackButton.show();
   else TG.BackButton.hide();
@@ -2093,8 +2095,9 @@ function boot(){
   const shot = params.get('shot')==='1';
   if(shot) document.body.classList.add('shot');
 
-  if(TG && !window.__tgReady){
+  if(TG && !window.__tgReady && TG.platform && TG.platform !== 'unknown'){
     window.__tgReady = true;
+    IN_TG = true;
     document.documentElement.classList.add('tg');
     try {
       TG.ready(); TG.expand();

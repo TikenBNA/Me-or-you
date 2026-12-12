@@ -85,7 +85,8 @@ if ($LASTEXITCODE -ne 0) { throw 'build_web.py завершился с ошиб�
 & $py (Join-Path $root 'build_tg.py') | Out-Null
 
 if (Test-Path (Join-Path $root 'docs')) { Remove-Item (Join-Path $root 'docs') -Recurse -Force }
-Copy-Item (Join-Path $root 'dist') (Join-Path $root 'docs') -Recurse
+# в Telegram открывается сборка с SDK; в обычном браузере она работает как сайт
+Copy-Item (Join-Path $root 'dist-tg') (Join-Path $root 'docs') -Recurse
 Write-Host "docs/ готова (GitHub Pages)."
 
 # --- 2. коммит -------------------------------------------------------------
@@ -184,6 +185,7 @@ Write-Host "`nГотово." -ForegroundColor Green
 Write-Host "Репозиторий: https://github.com/$user/$repo"
 Write-Host "Приложение:  $public"
 if ($tgName) { Write-Host "Telegram:    https://t.me/$tgName" }
+
 
 
 
