@@ -297,6 +297,24 @@ export default {
       return json({ ok: true, items }, 200, cors);
     }
 
+    // ---------- websocket ----------
+    if (path === '/api/ws-ticket' && request.method === 'POST') {
+      const ticket = crypto.randomUUID();
+      await kv.put('ticket:' + ticket, String(who.user.id), { expirationTtl: 180 });
+      return json({ ok: true, ticket }, 200, cors);
+    }
+
+    if (path === '/api/ws' && request.method === 'GET') {
+      const ticket = url.searchParams.get('ticket') || '';
+      const peer = Number(url.searchParams.get('peer'));
+      const uid = Number(await kv.get('ticket:' + ticket));
+      if (!uid || !peer || !env.CHAT) return new Response('forbidden', { status: 403 });
+      const stub = env.CHAT.get(env.CHAT.idFromName(pairKey(uid, peer)));
+      const doUrl = new URL('https://do/ws');
+      doUrl.searchParams.set('uid', String(uid));
+      return stub.fetch(new Request(doUrl, request));
+    }
+
     // ---------- сообщения ----------
     if (path === '/api/message' && request.method === 'POST' && body) {
       const to = Number(body.toId);
@@ -309,6 +327,12 @@ export default {
       msgs.push(msg);
       await kv.put(key, JSON.stringify(msgs.slice(-200)));
       await notify(env, to, (who.user.first_name || 'Собеседник') + ': ' + text.slice(0, 120));
+      if (env.CHAT) {
+        try {
+          const stub = env.CHAT.get(env.CHAT.idFromName(key.slice(5)));
+          await stub.fetch('https://do/notify', { method: 'POST', body: JSON.stringify({ to }) });
+        } catch (e) { /* доставка не критична */ }
+      }
       return json({ ok: true, at: msg.at }, 200, cors);
     }
 
@@ -372,3 +396,34 @@ export default {
 
 
 
+
+// ---------- Durable Object: канал доставки ----------
+export class ChatRoom {
+  constructor(ctx, env) { this.ctx = ctx; this.env = env; }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === '/notify' && request.method === 'POST') {
+      let body = null;
+      try { body = await request.json(); } catch (e) { body = null; }
+      if (body && body.to) {
+        for (const ws of this.ctx.getWebSockets(String(body.to))) {
+          try { ws.send(JSON.stringify({ type: 'msg' })); } catch (e) { /* сокет закрыт */ }
+        }
+      }
+      return new Response('ok');
+    }
+    if (request.headers.get('Upgrade') !== 'websocket') return new Response('expected websocket', { status: 426 });
+    const uid = url.searchParams.get('uid') || '';
+    const pair = Object.values(new WebSocketPair());
+    const client = pair[0], server = pair[1];
+    this.ctx.acceptWebSocket(server, [uid]);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  async webSocketMessage(ws, message) {
+    try { ws.send(JSON.stringify({ type: 'pong' })); } catch (e) {}
+  }
+
+  async webSocketClose(ws) { try { ws.close(); } catch (e) {} }
+}

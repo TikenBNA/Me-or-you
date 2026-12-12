@@ -16,4 +16,11 @@ ADMIN_ID = "869958967"
 [[kv_namespaces]]
 binding = "KV"
 id = "c81d9dd47c6a4fe0a2f76b22a582ea39"
+# Канал доставки сообщений в реальном времени
+[[durable_objects.bindings]]
+name = "CHAT"
+class_name = "ChatRoom"
 
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ChatRoom"]

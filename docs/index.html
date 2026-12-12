@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="build" content="v6.0-2026-12-12"/>
+<meta name="build" content="v6.1-2026-12-12"/>
 <script>window.KTEM_API = "https://ktebe-api.tikenbna.workers.dev";</script>
 <meta http-equiv="Cache-Control" content="no-store"/>
-<title>К тебе или ко мне — v6.0</title>
+<title>К тебе или ко мне — v6.1</title>
 <style>
   :root{
     --bg:#0A0810;
@@ -758,7 +758,7 @@
       <div class="mark">К⇄М</div>
       <div>
         <div class="brand-name">К ТЕБЕ ИЛИ КО МНЕ</div>
-        <div class="brand-sub">v6.0 · Минск</div>
+        <div class="brand-sub">v6.1 · Минск</div>
       </div>
     </div>
     <h1>Один вечер.<br><em>По-честному.</em></h1>
@@ -784,15 +784,15 @@
       <button data-jump="reset">Сбросить</button>
     </div>
     <div class="changelog">
-      <span class="eyebrow">Что нового в v6.0</span>
+      <span class="eyebrow">Что нового в v6.1</span>
       <ul>
+        <li>Мгновенные сообщения — WebSocket</li>
         <li>Админка по Telegram ID</li>
         <li>Модерация фото профилей</li>
         <li>Правила и политика данных</li>
-        <li>Живые чаты и уведомления</li>
         <li>Удаление аккаунта</li>
       </ul>
-      <div class="build">сборка v6.0 · 12.12.2026</div>
+      <div class="build">сборка v6.1 · 12.12.2026</div>
     </div>
     <p class="hint">Данные локальные, ничего не отправляется. Демо-профили вымышлены. 18+</p>
   </aside>
@@ -1151,6 +1151,20 @@ async function loadRemoteMessages(id){
   if(state.screen==='chat' && state.active===id) render();
 }
 
+let ws = null;
+function closeWs(){ if(ws){ try { ws.close(); } catch(e){} ws = null; } }
+async function connectWs(peerId){
+  closeWs();
+  if(!API || !IN_TG || !peerId) return;
+  const t = await apiCall('/api/ws-ticket', { body: {} });
+  if(!t || !t.ticket) return;
+  try {
+    ws = new WebSocket(API.replace(/^http/, 'ws') + '/api/ws?ticket=' + encodeURIComponent(t.ticket) + '&peer=' + peerId);
+    ws.onmessage = () => { const id = state.active; if(id && state.screen === 'chat') loadRemoteMessages(id); };
+    ws.onclose = () => { ws = null; };
+  } catch (e) { ws = null; }
+}
+
 let chatPoll = null;
 function stopChatPoll(){ if(chatPoll){ clearInterval(chatPoll); chatPoll = null; } }
 function startChatPoll(id){
@@ -1379,7 +1393,7 @@ function screenWelcome(){
     </div>
     <div class="welcome-top">
       <div class="wl-brand"><span class="wl-dot">К⇄М</span> 18+</div>
-      <span class="wl-ver">v6.0 · Минск</span>
+      <span class="wl-ver">v6.1 · Минск</span>
     </div>
     <h1>К тебе<br>или <span>ко мне</span></h1>
     <p class="lede">Знакомства на один вечер. Совпадение по настроению и границам, место выбираете сразу — без анкет и переписки на неделю.</p>
@@ -2564,7 +2578,7 @@ function render(){
   if(state.screen === 'reg') requestAnimationFrame(setAgeState);
 }
 
-function go(screen){ if(screen !== 'chat') stopChatPoll(); state.screen = screen; render(); }
+function go(screen){ if(screen !== 'chat'){ stopChatPoll(); closeWs(); } state.screen = screen; render(); }
 
 function toast(text){
   const t = $('#toast');
@@ -2661,7 +2675,7 @@ function openChat(id){
   $('#sheetLayer').classList.remove('open');
   $('#sheetLayer').innerHTML = '';
   go('chat');
-  if(c.remote){ loadRemoteMessages(id); startChatPoll(id); }
+  if(c.remote){ loadRemoteMessages(id); startChatPoll(id); connectWs(c.peerId); }
 }
 
 function setPlace(id, key){
@@ -3193,10 +3207,12 @@ document.querySelectorAll('[data-jump]').forEach(b=>{
 });
 
 boot();
-console.log('%cК тебе или ко мне · build v6.0 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
+console.log('%cК тебе или ко мне · build v6.1 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
 </script>
 </body>
 </html>
+
+
 
 
 
