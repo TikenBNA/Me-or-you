@@ -8,3 +8,5 @@ compatibility_date = "2026-01-01"
 [vars]
 ALLOWED_ORIGIN = "https://tikenbna.github.io"
 MAX_AGE_SEC = "86400"
+# Кто видит админку. Проверяется на сервере по username из initData.
+ADMIN_USERNAME = "LadnoVac"

@@ -1,12 +1,12 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="build" content="v5.2-2026-12-12"/>
+<meta name="build" content="v5.3-2026-12-12"/>
 <script>window.KTEM_API = window.KTEM_API || "";</script>
 <meta http-equiv="Cache-Control" content="no-store"/>
-<title>К тебе или ко мне — макет v5.2</title>
+<title>К тебе или ко мне — макет v5.3</title>
 <style>
   :root{
     --bg:#0A0810;
@@ -628,6 +628,50 @@
   .report-row[aria-pressed="true"] .rdot{border-color:var(--rose);background:var(--rose);box-shadow:inset 0 0 0 3px #1B1526}
   .badge-pill.warn{background:rgba(255,184,92,.12);color:#FFCF9A;border-color:rgba(255,184,92,.26)}
 
+  /* ================= admin ================= */
+  .admin-head{padding:6px 22px 10px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .admin-head h2{font-size:26px;letter-spacing:-.045em;margin:0;font-weight:740}
+  .admin-head p{margin:4px 0 0;font-size:11.5px;color:var(--muted)}
+  .admin-badge{font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8FD6F7;background:rgba(42,171,238,.12);border:1px solid rgba(42,171,238,.3);padding:5px 8px;border-radius:7px;white-space:nowrap}
+  .admin-tabs{display:flex;gap:6px;padding:0 22px 12px;overflow-x:auto;scrollbar-width:none}
+  .admin-tabs::-webkit-scrollbar{display:none}
+  .admin-tabs button{
+    appearance:none;font:inherit;white-space:nowrap;font-size:11.5px;font-weight:600;cursor:pointer;
+    padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:#C6BED1
+  }
+  .admin-tabs button[aria-pressed="true"]{background:var(--rose-soft);border-color:rgba(255,92,119,.45);color:#FFC2CD}
+  .admin-tabs b{font-weight:750;margin-left:4px}
+  .admin-list{display:flex;flex-direction:column;gap:8px}
+  .admin-item{
+    display:flex;align-items:center;gap:11px;padding:10px;border-radius:16px;width:100%;
+    border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer;text-align:left;font:inherit;color:var(--ink)
+  }
+  .admin-item:hover{background:rgba(255,255,255,.07)}
+  .admin-thumb{
+    width:52px;height:52px;flex:0 0 auto;border-radius:13px;overflow:hidden;position:relative;
+    background:linear-gradient(150deg,var(--a),var(--b));display:grid;place-items:center;
+    font-weight:750;font-size:19px;color:rgba(255,255,255,.92)
+  }
+  .admin-thumb::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 50% at 30% 20%,rgba(255,255,255,.28),transparent 70%)}
+  .admin-thumb span{position:relative}
+  .admin-who{flex:1;min-width:0}
+  .admin-who b{display:block;font-size:13.5px;letter-spacing:-.01em}
+  .admin-who span{display:block;font-size:10.5px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .admin-status{font-size:8.5px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:6px;white-space:nowrap}
+  .admin-status.pending{color:#FFCF9A;background:rgba(255,184,92,.12);border:1px solid rgba(255,184,92,.26)}
+  .admin-status.approved{color:#8FE0B8;background:rgba(121,210,166,.12);border:1px solid rgba(121,210,166,.26)}
+  .admin-status.rejected{color:#FFB3C0;background:rgba(255,92,119,.1);border:1px solid rgba(255,92,119,.26)}
+  .admin-empty{padding:50px 24px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.55}
+  .selfie{
+    width:100%;height:236px;border-radius:22px;margin:2px 0 14px;overflow:hidden;position:relative;
+    background:linear-gradient(150deg,var(--a),var(--b));display:grid;place-items:center
+  }
+  .selfie::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 45% at 30% 20%,rgba(255,255,255,.25),transparent 70%),radial-gradient(70% 60% at 80% 90%,rgba(0,0,0,.45),transparent 60%)}
+  .selfie b{position:relative;font-size:76px;line-height:1;font-weight:750;letter-spacing:-.06em;color:rgba(255,255,255,.92)}
+  .selfie .guide{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:52%;height:44%;border:2px dashed rgba(255,255,255,.35);border-radius:50%}
+  .selfie .stamp{position:absolute;left:12px;bottom:12px;font-size:10px;font-weight:600;color:#fff;background:rgba(10,8,16,.55);border:1px solid rgba(255,255,255,.18);padding:5px 9px;border-radius:999px}
+  .admin-reasons{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 16px}
+
   /* ================= toast ================= */
   .toast{
     position:absolute;left:50%;bottom:92px;transform:translate(-50%,14px);z-index:30;opacity:0;pointer-events:none;
@@ -681,7 +725,7 @@
       <div class="mark">К⇄М</div>
       <div>
         <div class="brand-name">К ТЕБЕ ИЛИ КО МНЕ</div>
-        <div class="brand-sub">макет · v5.2 · Минск</div>
+        <div class="brand-sub">макет · v5.3 · Минск</div>
       </div>
     </div>
     <h1>Один вечер.<br><em>По-честному.</em></h1>
@@ -700,21 +744,22 @@
       <button data-jump="filters">Фильтры</button>
       <button data-jump="match">Взаимно</button>
       <button data-jump="verify">Проверка</button>
+      <button data-jump="admin">Админка</button>
       <button data-jump="chat">Чат</button>
       <button data-jump="chats">Чаты</button>
       <button data-jump="profile">Профиль</button>
       <button data-jump="reset">Сбросить</button>
     </div>
     <div class="changelog">
-      <span class="eyebrow">Что нового в v5.2</span>
+      <span class="eyebrow">Что нового в v5.3</span>
       <ul>
+        <li>Админка модерации селфи для @LadnoVac</li>
+        <li>Селфи уходят на проверку, а не одобряются сами</li>
         <li>Проверка даты рождения: строго 18+</li>
         <li>Вход через Telegram — без номера</li>
-        <li>Подпись проверяется на сервере</li>
-        <li>Профиль сохраняется между сессиями</li>
         <li>Минск</li>
       </ul>
-      <div class="build">сборка v5.2 · 12.12.2026</div>
+      <div class="build">сборка v5.3 · 12.12.2026</div>
     </div>
     <p class="hint">Данные локальные, ничего не отправляется. Демо-профили вымышлены. 18+</p>
   </aside>
@@ -932,11 +977,20 @@ const state = {
   inboxHidden:new Set(),
   blocked:new Set(),
   verified:false,
+  verifyStatus:'none',
+  verifyRejectReason:'',
   verifyStep:1,
   verifyBusy:false,
+  adminItems:[],
+  adminFilter:'pending',
+  adminCurrent:null,
+  adminRejectMode:false,
+  rejectReason:'',
+  demoAdmin:false,
   regStep:'auth',
   tgUser:null,
   serverVerified:false,
+  serverAdmin:false,
   registered:false,
   regName:'Кирилл',
   birth:'14.06.1997',
@@ -964,7 +1018,8 @@ async function verifyOnServer(){
       body: JSON.stringify({ initData: TG.initData })
     });
     const j = await r.json();
-    return (r.ok && j && j.ok && j.user) ? j.user : null;
+    if (!(r.ok && j && j.ok && j.user)) return null;
+    return { user: j.user, admin: !!j.admin };
   } catch (e) {
     return null;
   }
@@ -1103,6 +1158,7 @@ function saveState(){
       birth: state.birth,
       registered: state.registered,
       verified: state.verified,
+      verifyStatus: state.verifyStatus,
       gender: state.gender,
       seeking: state.seeking,
       place: state.place,
@@ -1130,6 +1186,7 @@ function applySaved(s){
   if (s.birth) state.birth = s.birth;
   state.registered = !!s.registered;
   state.verified = !!s.verified;
+  if (s.verifyStatus) state.verifyStatus = s.verifyStatus;
   if (s.gender) state.gender = s.gender;
   if (s.seeking) state.seeking = s.seeking;
   if (s.place) state.place = s.place;
@@ -1159,7 +1216,7 @@ function screenWelcome(){
     </div>
     <div class="welcome-top">
       <div class="wl-brand"><span class="wl-dot">К⇄М</span> 18+</div>
-      <span class="wl-ver">v5.2 · Минск</span>
+      <span class="wl-ver">v5.3 · Минск</span>
     </div>
     <h1>К тебе<br>или <span>ко мне</span></h1>
     <p class="lede">Знакомства на один вечер. Совпадение по настроению и границам, место выбираете сразу — без анкет и переписки на неделю.</p>
@@ -1178,7 +1235,7 @@ function screenWelcome(){
 
     <div class="welcome-actions">
       <button class="btn btn-primary btn-wide" data-act="enter">
-        ${state.registered && state.verified ? 'Продолжить как ' + esc(ME.name) : 'Мне есть 18 — войти'}
+        ${state.registered ? 'Продолжить как ' + esc(ME.name) : 'Мне есть 18 — войти'}
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
       </button>
       <button class="btn btn-ghost" data-act="rules">Правила и безопасность</button>
@@ -1442,9 +1499,11 @@ function screenProfile(){
           <h2>${esc(ME.name)}, ${ME.age}</h2>
           <p>${esc(ME.city)} · ${state.gender==='f'?'девушка':'парень'} · ищет ${state.seeking==='all'?'всех':state.seeking==='f'?'девушек':'парней'}</p>
           <div class="badges">
-            ${state.verified
+            ${state.verifyStatus==='approved'
               ? '<span class="badge-pill">✓ Проверен</span>'
-              : '<span class="badge-pill warn">Не проверен</span>'}
+              : state.verifyStatus==='pending'
+                ? '<span class="badge-pill warn">На проверке</span>'
+                : '<span class="badge-pill warn">Не проверен</span>'}
             <span class="badge-pill rose">18+</span>
           </div>
         </div>
@@ -1455,7 +1514,13 @@ function screenProfile(){
         <div class="stat"><b>${state.myTags.size}</b><span>${plural(state.myTags.size,'Тег','Тега','Тегов')}</span></div>
       </div>
       <div class="rows">
-        <div class="row-item"><div class="lbl">Верификация<small>${state.verified?'возраст и селфи подтверждены':'селфи с жестом и 18+'}</small></div><button class="link-btn" data-act="verify">${state.verified?'Повторить':'Пройти'}</button></div>
+        <div class="row-item"><div class="lbl">Верификация<small>${
+          state.verifyStatus==='approved' ? 'возраст и селфи подтверждены'
+          : state.verifyStatus==='pending' ? 'селфи на проверке у модератора'
+          : state.verifyStatus==='rejected' ? 'заявку отклонили — попробуйте ещё раз'
+          : 'селфи с жестом и 18+'
+        }</small></div><button class="link-btn" data-act="verify">${state.verifyStatus==='approved'?'Повторить':state.verifyStatus==='pending'?'Подробнее':'Пройти'}</button></div>
+        ${isAdmin() ? `<div class="row-item"><div class="lbl">Модерация<small>${state.adminItems.filter(i=>i.status==='pending').length} селфи ждут решения</small></div><button class="link-btn" data-act="admin">Открыть</button></div>` : ''}
         <div class="row-item"><div class="lbl">Дискретность<small>профиль не виден контактам</small></div><button class="switch on" data-act="toggle" aria-label="Дискретность"></button></div>
         <div class="row-item"><div class="lbl">Стоп-слово<small>мгновенно останавливает встречу</small></div><b style="font-weight:600;color:#FFC2CD;font-size:11.5px">«стоп»</b></div>
       </div>
@@ -1686,6 +1751,157 @@ function screenReg(){
   </section>`;
 }
 
+/* ---------------- admin ---------------- */
+const ADMIN_USERNAME = 'ladnovac';
+
+function isAdmin(){
+  if(state.demoAdmin || state.serverAdmin) return true;
+  const u = state.tgUser;
+  return !!(u && u.username && String(u.username).toLowerCase() === ADMIN_USERNAME);
+}
+
+function seedAdmin(){
+  if(state.adminItems.length) return;
+  const now = Date.now();
+  state.adminItems = [
+    { id:'s1', name:'Настя', username:'nastya_m', age:27, city:'Минск', at:now-12*60000, status:'pending', initial:'Н', a:'#A6466F', b:'#2A1024', gesture:'два пальца' },
+    { id:'s2', name:'Даша', username:'dasha_k', age:26, city:'Минск', at:now-48*60000, status:'pending', initial:'Д', a:'#B05A72', b:'#2A1019', gesture:'два пальца' },
+    { id:'s3', name:'Кира', username:'kira_n', age:28, city:'Минск', at:now-5*3600000, status:'approved', initial:'К', a:'#8E4A6B', b:'#26101F', gesture:'два пальца' },
+    { id:'s4', name:'Антон', username:'anton_v', age:34, city:'Минск', at:now-26*3600000, status:'rejected', initial:'А', a:'#4A6E62', b:'#12211D', gesture:'ладонь' }
+  ];
+}
+
+function agoText(ts){
+  const m = Math.max(0, Math.round((Date.now() - ts) / 60000));
+  if(m < 1) return 'только что';
+  if(m < 60) return m + ' мин назад';
+  const h = Math.round(m / 60);
+  if(h < 24) return h + ' ч назад';
+  return Math.round(h / 24) + ' дн назад';
+}
+
+function adminGate(){
+  return `
+  <section class="screen">
+    <div class="topbar">
+      <button class="icon-btn" data-act="back-profile" aria-label="Назад">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="progress"><i style="width:100%"></i></div>
+      <span class="step-label">модерация</span>
+    </div>
+    <div class="done-wrap">
+      <div class="done-circle" style="background:rgba(255,92,119,.1);border-color:rgba(255,92,119,.3);color:#FFB3C0">🔒</div>
+      <h2>Только для модератора</h2>
+      <p>Раздел открыт пользователю @LadnoVac. Внутри Telegram доступ определяется по вашему аккаунту.</p>
+    </div>
+    <div style="padding:16px 22px 26px">
+      <button class="btn btn-outline btn-wide" data-act="admin-demo">Открыть демо-доступ</button>
+    </div>
+  </section>`;
+}
+
+function screenAdmin(){
+  if(!isAdmin()) return adminGate();
+  const items = state.adminItems;
+  const cnt = (s) => items.filter(i => i.status === s).length;
+  const list = items.filter(i => i.status === state.adminFilter);
+  const tabs = [
+    ['pending', 'На проверке', cnt('pending')],
+    ['approved', 'Одобрены', cnt('approved')],
+    ['rejected', 'Отклонены', cnt('rejected')]
+  ].map(([k, label, n]) => `<button aria-pressed="${state.adminFilter===k}" data-admin-tab="${k}">${label}<b>${n}</b></button>`).join('');
+
+  const cards = list.map(it => `
+    <button class="admin-item" data-admin="${it.id}">
+      <span class="admin-thumb" style="--a:${it.a};--b:${it.b}"><span>${esc(it.initial)}</span></span>
+      <span class="admin-who">
+        <b>${esc(it.name)}, ${it.age}</b>
+        <span>@${esc(it.username)} · ${esc(it.city)} · ${agoText(it.at)}</span>
+      </span>
+      <span class="admin-status ${it.status}">${it.status==='pending'?'на проверке':it.status==='approved'?'одобрено':'отклонено'}</span>
+    </button>`).join('');
+
+  return `
+  <section class="screen">
+    <div class="topbar">
+      <button class="icon-btn" data-act="back-profile" aria-label="Назад">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="progress"><i style="width:100%"></i></div>
+      <span class="step-label">модерация</span>
+    </div>
+    <div class="admin-head">
+      <div>
+        <h2>Проверка селфи</h2>
+        <p>${cnt('pending')} ${plural(cnt('pending'),'заявка ждёт','заявки ждут','заявок ждут')} решения</p>
+      </div>
+      <span class="admin-badge">@LadnoVac</span>
+    </div>
+    <div class="admin-tabs">${tabs}</div>
+    <div class="scroll" style="padding-top:2px">
+      ${list.length ? `<div class="admin-list">${cards}</div>` : `<div class="admin-empty">Здесь пусто.<br>Новые селфи появятся во вкладке «На проверке».</div>`}
+      <div style="height:14px"></div>
+    </div>
+  </section>`;
+}
+
+function adminSheet(it){
+  return `
+  <div class="scrim" data-act="close-sheet"></div>
+  <div class="sheet">
+    <div class="sheet-grab"></div>
+    <div class="selfie" style="--a:${it.a};--b:${it.b}">
+      <div class="guide"></div>
+      <b>${esc(it.initial)}</b>
+      <span class="stamp">селфи с жестом · ${esc(agoText(it.at))}</span>
+    </div>
+    <h3 style="font-size:22px;margin-bottom:2px">${esc(it.name)}, ${it.age}</h3>
+    <p class="sub" style="margin-bottom:12px">@${esc(it.username)} · ${esc(it.city)} · заявка ${esc(agoText(it.at))}</p>
+    <div class="selfie-check" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+      <span class="chip" aria-pressed="true">жест: ${esc(it.gesture)}</span>
+      <span class="chip">лицо в рамке</span>
+      <span class="chip">18+ по дате</span>
+    </div>
+    ${state.adminRejectMode ? `
+      <p class="sub" style="margin-bottom:8px">Причина отказа — её увидит пользователь</p>
+      <div class="admin-reasons">
+        ${['лицо не видно','жест не тот','не похоже на профиль','на фото несколько человек'].map(r =>
+          `<button class="chip" aria-pressed="${state.rejectReason===r}" data-reject-reason="${esc(r)}">${esc(r)}</button>`).join('')}
+      </div>
+      <button class="btn btn-primary btn-wide" data-act="admin-confirm-reject" ${state.rejectReason?'':'disabled'}>Отклонить заявку</button>
+      <button class="btn btn-ghost btn-wide" data-act="admin-reject-cancel">Назад</button>
+    ` : `
+      <button class="btn btn-primary btn-wide" data-act="admin-approve">Одобрить · бейдж «Проверен»</button>
+      <button class="btn btn-outline btn-wide" style="margin-top:8px" data-act="admin-reject-open">Отклонить</button>
+    `}
+  </div>`;
+}
+
+function openAdminItem(id){
+  const it = state.adminItems.find(x => x.id === id);
+  if(!it) return;
+  state.adminCurrent = id;
+  state.adminRejectMode = false;
+  state.rejectReason = '';
+  openSheet(adminSheet(it));
+}
+
+function decideAdmin(id, status, reason){
+  const it = state.adminItems.find(x => x.id === id);
+  if(!it) return;
+  it.status = status;
+  it.reason = reason || '';
+  if(it.self){
+    state.verifyStatus = status === 'approved' ? 'approved' : 'rejected';
+    state.verified = status === 'approved';
+    if(status === 'rejected') state.verifyRejectReason = reason || '';
+  }
+  closeSheet();
+  render();
+  toast(status === 'approved' ? `${it.name}: селфи одобрено` : `${it.name}: заявка отклонена`);
+}
+
 /* ---------------- verification ---------------- */
 function screenVerify(){
   const step = state.verifyStep; // 1 — селфи, 2 — готово
@@ -1716,11 +1932,11 @@ function screenVerify(){
   const doneBody = `
     <div class="done-wrap">
       <div class="done-circle">✓</div>
-      <h2>Профиль проверен</h2>
-      <p>Бейдж «Проверен» уже в профиле. Теперь вас видят в фильтре «только проверенные» — и входящие стали заметнее.</p>
+      <h2>Селфи отправлено</h2>
+      <p>Модератор проверит заявку — обычно в течение суток. Бейдж «Проверен» появится после одобрения, а пока в профиле будет «На проверке».</p>
     </div>
     <div style="padding:16px 22px 26px">
-      <button class="btn btn-primary btn-wide" data-act="verify-done">Готово</button>
+      <button class="btn btn-primary btn-wide" data-act="verify-done">Продолжить</button>
     </div>`;
 
   return `
@@ -1842,7 +2058,7 @@ function tgBack(){
 
 /* ---------------- render ---------------- */
 function render(){
-  const map = {welcome:screenWelcome, reg:screenReg, setup:screenSetup, feed:screenFeed, inbox:screenInbox, chats:screenChats, profile:screenProfile, chat:screenChat, verify:screenVerify};
+  const map = {welcome:screenWelcome, reg:screenReg, setup:screenSetup, feed:screenFeed, inbox:screenInbox, chats:screenChats, profile:screenProfile, chat:screenChat, verify:screenVerify, admin:screenAdmin};
   app.innerHTML = (map[state.screen] || screenWelcome)();
   wrap.dataset.chrome = ['feed','inbox','chats','profile'].includes(state.screen) ? 'tabs' : 'none';
 
@@ -2056,6 +2272,20 @@ wrap.addEventListener('click', (e)=>{
     return;
   }
 
+  const admTab = e.target.closest('[data-admin-tab]');
+  if(admTab){ state.adminFilter = admTab.dataset.adminTab; render(); return; }
+
+  const admItem = e.target.closest('[data-admin]');
+  if(admItem){ openAdminItem(admItem.dataset.admin); return; }
+
+  const rejReason = e.target.closest('[data-reject-reason]');
+  if(rejReason){
+    state.rejectReason = rejReason.dataset.rejectReason;
+    const it = state.adminItems.find(x => x.id === state.adminCurrent);
+    if(it) openSheet(adminSheet(it));
+    return;
+  }
+
   const chatRow = e.target.closest('[data-chat]');
   if(chatRow){ openChat(chatRow.dataset.chat); return; }
 
@@ -2071,7 +2301,7 @@ wrap.addEventListener('click', (e)=>{
 
   if(act==='enter'){
     state.regError='';
-    if(state.registered && state.verified){ go('feed'); return; }
+    if(state.registered){ go('feed'); return; }
     state.regStep='auth'; go('reg');
   }
   else if(act==='rules'){ toast('18+. Встречи — только по обоюдному согласию'); }
@@ -2081,6 +2311,25 @@ wrap.addEventListener('click', (e)=>{
   else if(act==='edit-setup'){ state.prev = state.screen; state.screen='setup'; render(); }
   else if(act==='like'){ const top=$('#topCard'); if(top){ tgHaptic('medium'); like(top.dataset.pid); } }
   else if(act==='skip'){ const top=$('#topCard'); if(top){ tgHaptic('light'); skip(top.dataset.pid); } }
+  else if(act==='back-profile'){ go('profile'); }
+  else if(act==='admin'){ go('admin'); }
+  else if(act==='admin-demo'){ state.demoAdmin = true; render(); }
+  else if(act==='admin-approve'){ decideAdmin(state.adminCurrent, 'approved'); }
+  else if(act==='admin-reject-open'){
+    state.adminRejectMode = true; state.rejectReason = '';
+    const it = state.adminItems.find(x => x.id === state.adminCurrent);
+    if(it) openSheet(adminSheet(it));
+  }
+  else if(act==='admin-reject-cancel'){
+    state.adminRejectMode = false;
+    const it = state.adminItems.find(x => x.id === state.adminCurrent);
+    if(it) openSheet(adminSheet(it));
+  }
+  else if(act==='admin-confirm-reject'){
+    const reason = state.rejectReason;
+    state.adminRejectMode = false;
+    decideAdmin(state.adminCurrent, 'rejected', reason);
+  }
   else if(act==='filters'){ openFilters(); }
   else if(act==='reg-tg-auth'){
     const u = IN_TG && TG && TG.initDataUnsafe ? TG.initDataUnsafe.user : null;
@@ -2118,7 +2367,10 @@ wrap.addEventListener('click', (e)=>{
     else { go('welcome'); return; }
     state.regError = ''; render();
   }
-  else if(act==='verify'){ state.afterVerify = 'profile'; state.verifyStep = 1; state.verifyBusy = false; go('verify'); }
+  else if(act==='verify'){
+    if(state.verifyStatus === 'pending'){ toast('Селфи на проверке — обычно до 24 часов'); return; }
+    state.afterVerify = 'profile'; state.verifyStep = 1; state.verifyBusy = false; go('verify');
+  }
   else if(act==='verify-back'){ go(state.afterVerify === 'setup' ? 'reg' : 'profile'); }
   else if(act==='verify-shot'){
     if(state.verifyBusy) return;
@@ -2126,7 +2378,15 @@ wrap.addEventListener('click', (e)=>{
     setTimeout(()=>{ state.verifyBusy = false; state.verifyStep = 2; render(); }, 1600);
   }
   else if(act==='verify-done'){
-    state.verified = true;
+    state.verifyStatus = 'pending';
+    state.verified = false;
+    state.adminItems = state.adminItems.filter(x => !x.self);
+    state.adminItems.unshift({
+      id: 'self', self: true, name: ME.name, username: (state.tgUser && state.tgUser.username) || 'you',
+      age: ME.age, city: ME.city, at: Date.now(), status: 'pending', gesture: 'два пальца',
+      initial: (ME.name || 'Я')[0].toUpperCase(),
+      a: '#8A3E63', b: '#2B1226'
+    });
     tgHaptic('success');
     const next = state.afterVerify;
     state.afterVerify = 'profile';
@@ -2234,6 +2494,7 @@ function boot(){
   const params = new URLSearchParams(location.search);
   const shot = params.get('shot')==='1';
   if(shot) document.body.classList.add('shot');
+  if(params.get('admin')==='1') state.demoAdmin = true;
 
   if(TG && !window.__tgReady && TG.platform && TG.platform !== 'unknown'){
     window.__tgReady = true;
@@ -2257,6 +2518,7 @@ function boot(){
   const now = Date.now();
   // сохранённый профиль важнее того, что пришло из Telegram
   applySaved(loadState());
+  seedAdmin();
 
   // демо-диалоги
   if(person('mark')){
@@ -2300,6 +2562,11 @@ function boot(){
     state.afterVerify = st === 2 ? 'setup' : 'profile';
     state.screen = 'reg';
     render();
+  } else if(s==='admin'){
+    state.screen = 'admin';
+    render();
+    const item = params.get('item');
+    if(item) setTimeout(() => openAdminItem(item), 60);
   } else if(s==='report' && p && person(p)){
     ensureChat(p);
     state.active = p;
@@ -2322,12 +2589,13 @@ function boot(){
 
   // серверная проверка подписи Telegram (если API подключён)
   if(IN_TG && API){
-    verifyOnServer().then(u => {
-      if(!u) return;
+    verifyOnServer().then(res => {
+      if(!res) return;
       state.serverVerified = true;
-      state.tgUser = Object.assign({}, state.tgUser, u);
-      if(u.first_name && (!state.regName || state.regName === 'Кирилл')) state.regName = u.first_name;
-      if(['reg','welcome','profile'].includes(state.screen)) render();
+      state.serverAdmin = !!res.admin;
+      state.tgUser = Object.assign({}, state.tgUser, res.user);
+      if(res.user.first_name && (!state.regName || state.regName === 'Кирилл')) state.regName = res.user.first_name;
+      if(['reg','welcome','profile','admin'].includes(state.screen)) render();
     });
   }
 }
@@ -2344,6 +2612,7 @@ document.querySelectorAll('[data-jump]').forEach(b=>{
       state.screen='welcome'; boot(); return;
     }
     if(v==='reg'){ state.regStep='auth'; state.regError=''; state.screen='reg'; render(); return; }
+    if(v==='admin'){ state.demoAdmin = true; state.screen='admin'; render(); return; }
     if(v==='verify'){ state.afterVerify='profile'; state.verifyStep = 1; state.verifyBusy = false; state.screen='verify'; render(); return; }
     if(v==='filters'){
       state.screen='feed'; render(); openFilters(); return;
@@ -2363,9 +2632,10 @@ document.querySelectorAll('[data-jump]').forEach(b=>{
 });
 
 boot();
-console.log('%cК тебе или ко мне · build v5.2 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
+console.log('%cК тебе или ко мне · build v5.3 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
 </script>
 </body>
 </html>
+
 
 

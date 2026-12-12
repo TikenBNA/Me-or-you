@@ -43,8 +43,12 @@ export default {
       const result = await validateInitData(body.initData, env.BOT_TOKEN, maxAge);
       if (!result.ok) return json({ ok: false, error: result.error }, 401, cors);
 
+      const adminName = String(env.ADMIN_USERNAME || '').toLowerCase();
+      const isAdmin = !!adminName && String(result.user.username || '').toLowerCase() === adminName;
+
       return json({
         ok: true,
+        admin: isAdmin,
         user: {
           id: result.user.id,
           first_name: result.user.first_name || '',
