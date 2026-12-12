@@ -80,6 +80,15 @@ async function rateLimit(kv, userId, limit = 30, scope = 'all') {
   return true;
 }
 
+async function bump(kv, event) {
+  try {
+    const day = new Date().toISOString().slice(0, 10);
+    const key = 'stats:' + day + ':' + event;
+    const n = Number(await kv.get(key) || 0);
+    await kv.put(key, String(n + 1), { expirationTtl: 7776000 });
+  } catch (e) { /* статистика не критична */ }
+}
+
 async function addMatch(kv, me, other) {
   const list = (await kv.get('matches:' + me, 'json')) || [];
   if (!list.some(m => m.id === other)) list.push({ id: other, at: Date.now() });
@@ -194,6 +203,25 @@ export default {
         return json({ ok: true, status: item.status }, 200, cors);
       }
 
+      if (path === '/api/admin/stats' && request.method === 'GET') {
+        const days = [];
+        const today = new Date();
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(today.getTime() - i * 86400000).toISOString().slice(0, 10);
+          const row = { day: d, profiles: 0, matches: 0, messages: 0, reports: 0, selfies: 0 };
+          for (const ev of ['profiles', 'matches', 'messages', 'reports', 'selfies']) {
+            row[ev] = Number(await kv.get('stats:' + d + ':' + ev) || 0);
+          }
+          days.push(row);
+        }
+        const profiles = (await listAll(kv, 'profile:')).length;
+        const selfies = (await listAll(kv, 'selfie:')).filter(s => s.status === 'pending').length;
+        const photos = (await listAll(kv, 'profile:')).filter(p => p.photoStatus === 'pending' && p.photo).length;
+        const reports = (await listAll(kv, 'report:')).filter(r => r.status === 'new').length;
+        const totals = { profiles, selfies, photos, reports };
+        return json({ ok: true, totals, days }, 200, cors);
+      }
+
       if (path === '/api/admin/photos' && request.method === 'GET') {
         const items = (await listAll(kv, 'profile:'))
           .filter(p => p.photoStatus === 'pending' && p.photo)
@@ -252,6 +280,7 @@ export default {
         updatedAt: Date.now(),
       };
       await kv.put('profile:' + who.user.id, JSON.stringify(profile));
+      await bump(kv, 'profiles');
       if (photoChanged) await notifyAdmin(env, kv, 'Новое фото профиля: ' + (profile.name || 'без имени'));
       return json({ ok: true, photoStatus: profile.photoStatus }, 200, cors);
     }
@@ -283,6 +312,7 @@ export default {
         await addMatch(kv, who.user.id, to);
         await addMatch(kv, to, who.user.id);
         await notify(env, to, 'Взаимно! Откройте «К тебе или ко мне», чтобы написать.');
+        await bump(kv, 'matches');
       }
       return json({ ok: true, matched }, 200, cors);
     }
@@ -326,6 +356,7 @@ export default {
       const msg = { from: who.user.id, text, at: Date.now() };
       msgs.push(msg);
       await kv.put(key, JSON.stringify(msgs.slice(-200)));
+      await bump(kv, 'messages');
       await notify(env, to, (who.user.first_name || 'Собеседник') + ': ' + text.slice(0, 120));
       if (env.CHAT) {
         try {
@@ -357,6 +388,7 @@ export default {
         photo, status: 'pending', at: Date.now(),
       };
       await kv.put('selfie:' + id, JSON.stringify(item));
+      await bump(kv, 'selfies');
       await notifyAdmin(env, kv, 'Новая заявка на селфи: ' + (item.name || 'без имени') + ', ' + (item.age || '—'));
       return json({ ok: true, id }, 200, cors);
     }
@@ -372,6 +404,7 @@ export default {
         status: 'new', action: null, at: Date.now(),
       };
       await kv.put('report:' + id, JSON.stringify(item));
+      await bump(kv, 'reports');
       await notifyAdmin(env, kv, 'Новая жалоба: ' + item.reason + ' на @' + item.toUsername);
       return json({ ok: true, id }, 200, cors);
     }
@@ -427,3 +460,4 @@ export class ChatRoom {
 
   async webSocketClose(ws) { try { ws.close(); } catch (e) {} }
 }
+

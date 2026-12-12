@@ -1,4 +1,4 @@
-import worker from '../src/index.js';
+﻿import worker from '../src/index.js';
 import { signData, dataCheckString } from '../src/validate.js';
 import assert from 'node:assert/strict';
 
@@ -127,8 +127,16 @@ await call('/api/delete', { body: { initData: boris } });
 const feedAfterDelete = await call('/api/feed', { initData: anna, method: 'GET' });
 assert.equal(feedAfterDelete.json.items.length, 0);
 
+// --- сводка ---
+const stats = await call('/api/admin/stats', { initData: adminInit, method: 'GET' });
+assert.equal(stats.status, 200);
+assert.equal(stats.json.days.length, 7, 'семь дней в сводке');
+assert.ok(stats.json.totals.profiles >= 1, 'профиль учтён');
+assert.ok(stats.json.days.some(d => d.messages > 0), 'сообщения учтены');
+
 // --- доступ ---
 assert.equal((await call('/api/feed', { method: 'GET' })).status, 401);
 assert.equal((await call('/api/admin/selfies', { initData: anna, method: 'GET' })).status, 403);
 
 console.log('ok: 22 проверки API пройдено');
+

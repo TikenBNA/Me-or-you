@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="build" content="v6.1-2026-12-12"/>
+<meta name="build" content="v6.2-2026-12-12"/>
 <script>window.KTEM_API = window.KTEM_API || "";</script>
 <meta http-equiv="Cache-Control" content="no-store"/>
-<title>К тебе или ко мне — v6.1</title>
+<title>К тебе или ко мне — v6.2</title>
 <style>
   :root{
     --bg:#0A0810;
@@ -677,6 +677,15 @@
   .admin-status.pending{color:#FFCF9A;background:rgba(255,184,92,.12);border:1px solid rgba(255,184,92,.26)}
   .admin-status.approved{color:#8FE0B8;background:rgba(121,210,166,.12);border:1px solid rgba(121,210,166,.26)}
   .admin-status.rejected{color:#FFB3C0;background:rgba(255,92,119,.1);border:1px solid rgba(255,92,119,.26)}
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 22px 8px}
+  .stat-card{padding:14px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.04)}
+  .stat-card b{display:block;font-size:26px;letter-spacing:-.04em;font-weight:740}
+  .stat-card span{display:block;margin-top:4px;font-size:10.5px;color:var(--muted)}
+  .stat-chart{padding:12px 22px 6px}
+  .stat-bars{display:flex;align-items:flex-end;gap:6px;margin-top:10px;height:74px}
+  .stat-bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px}
+  .stat-bar i{display:block;width:100%;border-radius:5px 5px 3px 3px;background:linear-gradient(180deg,#FF5C77,rgba(255,92,119,.35))}
+  .stat-bar span{font-size:9px;color:var(--dim)}
   .admin-empty{padding:50px 24px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.55}
   .selfie{
     width:100%;height:236px;border-radius:22px;margin:2px 0 14px;overflow:hidden;position:relative;
@@ -752,7 +761,7 @@
       <div class="mark">К⇄М</div>
       <div>
         <div class="brand-name">К ТЕБЕ ИЛИ КО МНЕ</div>
-        <div class="brand-sub">v6.1 · Минск</div>
+        <div class="brand-sub">v6.2 · Минск</div>
       </div>
     </div>
     <h1>Один вечер.<br><em>По-честному.</em></h1>
@@ -780,7 +789,7 @@
     <div class="changelog">
       <span class="eyebrow">Что нового в v6.1</span>
       <ul>
-        <li>Мгновенные сообщения — WebSocket</li>
+        <li>Сводка для админа: профили, сообщения, жалобы</li>
         <li>Админка по Telegram ID</li>
         <li>Модерация фото профилей</li>
         <li>Правила и политика данных</li>
@@ -1014,6 +1023,7 @@ const state = {
   adminFilter:'pending',
   adminMode:'selfie',
   adminPhotos:[],
+  adminStats:null,
   adminPhoto:null,
   reports:[],
   currentReport:null,
@@ -1093,6 +1103,8 @@ async function syncFromServer(){
     if(pending) state.adminItems = [
       ...(pending.items || []), ...((approved && approved.items) || []), ...((rejected && rejected.items) || [])
     ].map(mapServerSelfie);
+    const st = await apiCall('/api/admin/stats');
+    if(st) state.adminStats = st;
     const photos = await apiCall('/api/admin/photos');
     if(photos) state.adminPhotos = photos.items || [];
     const rep = await apiCall('/api/admin/reports');
@@ -1386,7 +1398,7 @@ function screenWelcome(){
     </div>
     <div class="welcome-top">
       <div class="wl-brand"><span class="wl-dot">К⇄М</span> 18+</div>
-      <span class="wl-ver">v6.1 · Минск</span>
+      <span class="wl-ver">v6.2 · Минск</span>
     </div>
     <h1>К тебе<br>или <span>ко мне</span></h1>
     <p class="lede">Знакомства на один вечер. Совпадение по настроению и границам, место выбираете сразу — без анкет и переписки на неделю.</p>
@@ -2059,7 +2071,57 @@ function screenAdmin(){
       <button aria-pressed="${state.adminMode==='selfie'}" data-admin-mode="selfie">Селфи<b>${cnt('pending')}</b></button>
       <button aria-pressed="${state.adminMode==='reports'}" data-admin-mode="reports">Жалобы<b>${newReports}</b></button>
       <button aria-pressed="${state.adminMode==='photos'}" data-admin-mode="photos">Фото<b>${(state.adminPhotos||[]).length}</b></button>
+      <button aria-pressed="${state.adminMode==='stats'}" data-admin-mode="stats">Сводка</button>
     </div>`;
+
+  if(state.adminMode === 'stats'){
+    const s = state.adminStats || { totals: { profiles: 0, selfies: 0, photos: 0, reports: 0 }, days: [] };
+    const t = s.totals || {};
+    const days = s.days || [];
+    const msgs = days.reduce((n, d) => n + (d.messages || 0), 0);
+    const max = Math.max(1, ...days.map(d => d.messages || 0));
+    const bars = days.map(d => `
+      <div class="stat-bar" title="${d.day}: ${d.messages} сообщений">
+        <i style="height:${Math.round(10 + 54 * ((d.messages || 0) / max))}px"></i>
+        <span>${d.day.slice(8)}</span>
+      </div>`).join('');
+
+    return `
+    <section class="screen">
+      <div class="topbar">
+        <button class="icon-btn" data-act="back-profile" aria-label="Назад">
+          <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <div class="progress"><i style="width:100%"></i></div>
+        <span class="step-label">модерация</span>
+      </div>
+      <div class="admin-head">
+        <div>
+          <h2>Сводка</h2>
+          <p>Последние 7 дней · обновляется при открытии</p>
+        </div>
+        <span class="admin-badge">@LadnoVac</span>
+      </div>
+      ${modeSwitch}
+      <div class="scroll" style="padding-top:4px">
+        <div class="stat-grid">
+          <div class="stat-card"><b>${t.profiles || 0}</b><span>профилей</span></div>
+          <div class="stat-card"><b>${msgs}</b><span>сообщений за неделю</span></div>
+          <div class="stat-card"><b>${t.reports || 0}</b><span>жалоб в очереди</span></div>
+          <div class="stat-card"><b>${(t.selfies || 0) + (t.photos || 0)}</b><span>заявок на проверке</span></div>
+        </div>
+        <div class="stat-chart">
+          <span class="eyebrow">Сообщения по дням</span>
+          <div class="stat-bars">${bars}</div>
+        </div>
+        <div class="admin-empty" style="padding:18px 22px;text-align:left;line-height:1.7">
+          Селфи на проверке: <b>${t.selfies || 0}</b><br>
+          Фото профилей: <b>${t.photos || 0}</b><br>
+          Жалобы: <b>${t.reports || 0}</b>
+        </div>
+      </div>
+    </section>`;
+  }
 
   if(state.adminMode === 'photos'){
     const photos = state.adminPhotos || [];
@@ -3200,10 +3262,12 @@ document.querySelectorAll('[data-jump]').forEach(b=>{
 });
 
 boot();
-console.log('%cК тебе или ко мне · build v6.1 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
+console.log('%cК тебе или ко мне · build v6.2 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
 </script>
 </body>
 </html>
+
+
 
 
 
