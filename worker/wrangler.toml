@@ -5,6 +5,7 @@ compatibility_date = "2026-01-01"
 [vars]
 ALLOWED_ORIGIN = "https://tikenbna.github.io"
 MAX_AGE_SEC = "86400"
+APP_URL = "https://tikenbna.github.io/Me-or-you/"
 # Кто видит админку. Проверяется на сервере по username из initData.
 ADMIN_USERNAME = "LadnoVac"
 # Ваш Telegram-id — надёжнее ника
@@ -24,3 +25,4 @@ class_name = "ChatRoom"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["ChatRoom"]
+

@@ -25,6 +25,14 @@
 
 Телефона и SMS в сценарии нет вообще. Дальше — профиль вечера и подбор.
 
+## Бот
+
+Воркер принимает вебхук Telegram на `POST /api/tg` (заголовок `X-Telegram-Bot-Api-Secret-Token`,
+секрет — `WEBHOOK_SECRET`). На любое сообщение бот отвечает кнопкой «Открыть приложение»
+(`web_app`), так что `/start` работает даже без Mini App.
+
+Вебхук уже установлен:
+`https://ktebe-api.tikenbna.workers.dev/api/tg`.
 ## Публикация Mini App в BotFather
 
 Материалы лежат в `assets/`:
@@ -256,6 +264,7 @@ index.html?s=chat&p=timur        — конкретный диалог
 index.html?s=report&p=timur      — жалоба на пользователя
 index.html?clock=9:41            — фиксированное время в статус-баре
 ```
+
 
 
 

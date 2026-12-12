@@ -145,6 +145,32 @@ export default {
       }, 200, cors);
     }
 
+    // ---------- вебхук Telegram ----------
+    if (path === '/api/tg' && request.method === 'POST') {
+      const secret = request.headers.get('X-Telegram-Bot-Api-Secret-Token') || '';
+      if (!env.WEBHOOK_SECRET || secret !== env.WEBHOOK_SECRET) {
+        return json({ ok: false, error: 'forbidden' }, 401, cors);
+      }
+      const update = await readJson(request);
+      const msg = update && (update.message || update.edited_message);
+      if (msg && msg.chat && msg.chat.id && !msg.from?.is_bot) {
+        try {
+          await fetch('https://api.telegram.org/bot' + env.BOT_TOKEN + '/sendMessage', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: msg.chat.id,
+              text: 'Привет! Это «К тебе или ко мне» — знакомства на один вечер в Минске.\n\n18+. Вход через Telegram, без номера и анкет. Нажмите кнопку ниже, чтобы открыть приложение.',
+              reply_markup: {
+                inline_keyboard: [[{ text: 'Открыть приложение', web_app: { url: env.APP_URL || 'https://tikenbna.github.io/Me-or-you/' } }]]
+              }
+            })
+          });
+        } catch (e) { /* ответ не критичен */ }
+      }
+      return json({ ok: true }, 200, cors);
+    }
+
     // публичные профили, лента, лайки, мэтчи, сообщения — только с подписью
     const needsAuth = path.startsWith('/api/me') || path.startsWith('/api/profile') ||
       path.startsWith('/api/feed') || path.startsWith('/api/like') || path.startsWith('/api/matches') ||
@@ -463,5 +489,6 @@ export class ChatRoom {
 
   async webSocketClose(ws) { try { ws.close(); } catch (e) {} }
 }
+
 
 
