@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="build" content="v6.4-2026-12-12"/>
+<meta name="build" content="v6.5-2026-12-12"/>
 <script>window.KTEM_API = window.KTEM_API || "";</script>
 <meta http-equiv="Cache-Control" content="no-store"/>
-<title>К тебе или ко мне — v6.4</title>
+<title>К тебе или ко мне — v6.5</title>
 <style>
   :root{
     --bg:#0A0810;
@@ -761,7 +761,7 @@
       <div class="mark">К⇄М</div>
       <div>
         <div class="brand-name">К ТЕБЕ ИЛИ КО МНЕ</div>
-        <div class="brand-sub">v6.4 · Минск</div>
+        <div class="brand-sub">v6.5 · Минск</div>
       </div>
     </div>
     <h1>Один вечер.<br><em>По-честному.</em></h1>
@@ -789,7 +789,7 @@
     <div class="changelog">
       <span class="eyebrow">Что нового в v6.1</span>
       <ul>
-        <li>Команды бота: /app, /help, /rules</li>
+        <li>В Telegram — только настоящие чаты</li>
         <li>Админка по Telegram ID</li>
         <li>Модерация фото профилей</li>
         <li>Правила и политика данных</li>
@@ -1136,6 +1136,8 @@ async function loadServerFeed(){
     const id = 'u' + m.id;
     if(!state.chats[id]) state.chats[id] = { unread:0, createdAt:m.at, place:null, remote:true, peerId:m.id, msgs:[] };
   });
+  const matchIds = new Set(((matches && matches.items) || []).map(m => 'u' + m.id));
+  Object.keys(state.chats).forEach(id => { if(id.startsWith('u') && !matchIds.has(id)) delete state.chats[id]; });
   if(['feed','chats','inbox'].includes(state.screen)) render();
 }
 
@@ -1274,7 +1276,8 @@ function filtersActive(){
 function feedPool(){
   const demo = PEOPLE.filter(p=>p.inFeed !== false && !state.decided.has(p.id) && passesFilters(p));
   const remote = Object.values(state.serverPeople || {}).filter(p=>!state.decided.has(p.id) && passesFilters(p));
-  return remote.length ? remote : demo;
+  if(isRealMode()) return remote;
+  return demo;
 }
 function rankedFeed(){
   return feedPool()
@@ -1410,7 +1413,7 @@ function screenWelcome(){
     </div>
     <div class="welcome-top">
       <div class="wl-brand"><span class="wl-dot">К⇄М</span> 18+</div>
-      <span class="wl-ver">v6.4 · Минск</span>
+      <span class="wl-ver">v6.5 · Минск</span>
     </div>
     <h1>К тебе<br>или <span>ко мне</span></h1>
     <p class="lede">Знакомства на один вечер. Совпадение по настроению и границам, место выбираете сразу — без анкет и переписки на неделю.</p>
@@ -1995,6 +1998,7 @@ function screenReg(){
 }
 
 /* ---------------- admin ---------------- */
+const isRealMode = () => !!(API && IN_TG);
 const ADMIN_USERNAME = 'ladnovac';
 const ADMIN_ID = '869958967';
 
@@ -2006,7 +2010,7 @@ function isAdmin(){
 }
 
 function seedAdmin(){
-  if(state.adminItems.length) return;
+  if(isRealMode() || state.adminItems.length) return;
   const now = Date.now();
   state.adminItems = [
     { id:'s1', name:'Настя', username:'nastya_m', age:27, city:'Минск', at:now-12*60000, status:'pending', initial:'Н', a:'#A6466F', b:'#2A1024', gesture:'два пальца' },
@@ -2017,7 +2021,7 @@ function seedAdmin(){
 }
 
 function seedReports(){
-  if(state.reports.length) return;
+  if(isRealMode() || state.reports.length) return;
   const now = Date.now();
   state.reports = [
     { id:'r1', from:{name:'Настя', username:'nastya_m'}, to:{name:'Тимур', username:'timur'}, personId:'timur',
@@ -3159,17 +3163,18 @@ function boot(){
   const now = Date.now();
   // сохранённый профиль важнее того, что пришло из Telegram
   applySaved(loadState());
+  if(isRealMode()) state.chats = {};
   seedAdmin();
   seedReports();
 
-  // демо-диалоги
-  if(person('mark')){
+  // демо-диалоги — только в браузерной демо-версии
+  if(!isRealMode() && person('mark')){
     state.chats['mark'] = { unread:1, createdAt:now-3*3600*1000, place:'keys', msgs:[
       {who:'sys', text:'Взаимно · 62% · переписка сохранена', ts:now-3*3600*1000},
       {who:'them', text:'Привет. 23:00 — нормально?', ts:now-2.6*3600*1000}
     ]};
   }
-  if(person('timur')){
+  if(!isRealMode() && person('timur')){
     state.chats['timur'] = { unread:0, createdAt:now-19*3600*1000, place:'keys', msgs:[
       {who:'sys', text:'Взаимно · 71% · переписка сохранена', ts:now-19*3600*1000},
       {who:'them', text:'Пятница? У меня, если тебе удобно.', ts:now-18.4*3600*1000},
@@ -3282,10 +3287,12 @@ document.querySelectorAll('[data-jump]').forEach(b=>{
 });
 
 boot();
-console.log('%cК тебе или ко мне · build v6.4 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
+console.log('%cК тебе или ко мне · build v6.5 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
 </script>
 </body>
 </html>
+
+
 
 
 
