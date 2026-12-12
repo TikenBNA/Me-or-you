@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="build" content="v5.4-2026-12-12"/>
+<meta name="build" content="v5.5-2026-12-12"/>
 <script>window.KTEM_API = window.KTEM_API || "";</script>
 <meta http-equiv="Cache-Control" content="no-store"/>
-<title>К тебе или ко мне — макет v5.4</title>
+<title>К тебе или ко мне — макет v5.5</title>
 <style>
   :root{
     --bg:#0A0810;
@@ -530,6 +530,9 @@
     width:44%;height:36%;border-radius:50%;border:2px dashed rgba(255,255,255,.24);
     display:grid;place-items:center;color:#8F86A0;font-size:11px;letter-spacing:.02em;text-align:center
   }
+  .cam-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .cam.has-photo::before{display:none}
+  .cam.has-photo .cam-hint{display:none}
   .cam-hint{
     position:absolute;bottom:18px;left:50%;transform:translateX(-50%);
     font-size:10.5px;font-weight:600;color:#C6BED1;background:rgba(12,9,18,.7);
@@ -667,6 +670,8 @@
     background:linear-gradient(150deg,var(--a),var(--b));display:grid;place-items:center
   }
   .selfie::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 45% at 30% 20%,rgba(255,255,255,.25),transparent 70%),radial-gradient(70% 60% at 80% 90%,rgba(0,0,0,.45),transparent 60%)}
+  .selfie img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+  .admin-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .selfie b{position:relative;font-size:76px;line-height:1;font-weight:750;letter-spacing:-.06em;color:rgba(255,255,255,.92)}
   .selfie .guide{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:52%;height:44%;border:2px dashed rgba(255,255,255,.35);border-radius:50%}
   .selfie .stamp{position:absolute;left:12px;bottom:12px;font-size:10px;font-weight:600;color:#fff;background:rgba(10,8,16,.55);border:1px solid rgba(255,255,255,.18);padding:5px 9px;border-radius:999px}
@@ -734,7 +739,7 @@
       <div class="mark">К⇄М</div>
       <div>
         <div class="brand-name">К ТЕБЕ ИЛИ КО МНЕ</div>
-        <div class="brand-sub">макет · v5.4 · Минск</div>
+        <div class="brand-sub">макет · v5.5 · Минск</div>
       </div>
     </div>
     <h1>Один вечер.<br><em>По-честному.</em></h1>
@@ -760,15 +765,15 @@
       <button data-jump="reset">Сбросить</button>
     </div>
     <div class="changelog">
-      <span class="eyebrow">Что нового в v5.4</span>
+      <span class="eyebrow">Что нового в v5.5</span>
       <ul>
-        <li>Жалобы в админке: переписка и блокировка</li>
-        <li>Селфи на проверке у @LadnoVac</li>
-        <li>Проверка даты рождения: строго 18+</li>
-        <li>Вход через Telegram — без номера</li>
-        <li>Минск</li>
+        <li>Селфи — настоящее фото с камеры</li>
+        <li>Жалобы с перепиской в админке</li>
+        <li>Модерация селфи у @LadnoVac</li>
+        <li>Проверка даты: строго 18+</li>
+        <li>Вход через Telegram</li>
       </ul>
-      <div class="build">сборка v5.4 · 12.12.2026</div>
+      <div class="build">сборка v5.5 · 12.12.2026</div>
     </div>
     <p class="hint">Данные локальные, ничего не отправляется. Демо-профили вымышлены. 18+</p>
   </aside>
@@ -987,6 +992,7 @@ const state = {
   verified:false,
   verifyStatus:'none',
   verifyRejectReason:'',
+  selfiePhoto:null,
   verifyStep:1,
   verifyBusy:false,
   adminItems:[],
@@ -1227,7 +1233,7 @@ function screenWelcome(){
     </div>
     <div class="welcome-top">
       <div class="wl-brand"><span class="wl-dot">К⇄М</span> 18+</div>
-      <span class="wl-ver">v5.4 · Минск</span>
+      <span class="wl-ver">v5.5 · Минск</span>
     </div>
     <h1>К тебе<br>или <span>ко мне</span></h1>
     <p class="lede">Знакомства на один вечер. Совпадение по настроению и границам, место выбираете сразу — без анкет и переписки на неделю.</p>
@@ -1895,7 +1901,7 @@ function screenAdmin(){
 
   const cards = list.map(it => `
     <button class="admin-item" data-admin="${it.id}">
-      <span class="admin-thumb" style="--a:${it.a};--b:${it.b}"><span>${esc(it.initial)}</span></span>
+      <span class="admin-thumb" style="--a:${it.a};--b:${it.b}">${it.photo ? `<img src="${it.photo}" alt=""/>` : `<span>${esc(it.initial)}</span>`}</span>
       <span class="admin-who">
         <b>${esc(it.name)}, ${it.age}</b>
         <span>@${esc(it.username)} · ${esc(it.city)} · ${agoText(it.at)}</span>
@@ -1972,8 +1978,7 @@ function adminSheet(it){
   <div class="sheet">
     <div class="sheet-grab"></div>
     <div class="selfie" style="--a:${it.a};--b:${it.b}">
-      <div class="guide"></div>
-      <b>${esc(it.initial)}</b>
+      ${it.photo ? `<img src="${it.photo}" alt="селфи ${esc(it.name)}"/>` : `<div class="guide"></div><b>${esc(it.initial)}</b>`}
       <span class="stamp">селфи с жестом · ${esc(agoText(it.at))}</span>
     </div>
     <h3 style="font-size:22px;margin-bottom:2px">${esc(it.name)}, ${it.age}</h3>
@@ -2042,6 +2047,66 @@ function decideAdmin(id, status, reason){
   toast(status === 'approved' ? `${it.name}: селфи одобрено` : `${it.name}: заявка отклонена`);
 }
 
+function pickSelfie(){
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  input.setAttribute('capture', 'user');
+  input.style.display = 'none';
+  input.addEventListener('change', () => {
+    const file = input.files && input.files[0];
+    if(file) storeSelfie(file);
+    input.remove();
+  });
+  document.body.appendChild(input);
+  input.click();
+}
+
+function storeSelfie(file){
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 720;
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      state.selfiePhoto = canvas.toDataURL('image/jpeg', 0.8);
+      render();
+    };
+    img.onerror = () => toast('Не удалось прочитать фото');
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function submitSelfie(){
+  const item = {
+    id: 'self', self: true, name: ME.name,
+    username: (state.tgUser && state.tgUser.username) || 'you',
+    age: ME.age, city: ME.city, at: Date.now(), status: 'pending',
+    gesture: 'два пальца', initial: (ME.name || 'Я')[0].toUpperCase(),
+    a: '#8A3E63', b: '#2B1226', photo: state.selfiePhoto || null
+  };
+  state.adminItems = state.adminItems.filter(x => !x.self);
+  state.adminItems.unshift(item);
+  state.verifyStatus = 'pending';
+  state.verified = false;
+
+  if(API && IN_TG && TG && TG.initData){
+    fetch(API + '/api/selfie', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        initData: TG.initData, name: ME.name, age: ME.age, city: ME.city,
+        gesture: 'два пальца', photo: state.selfiePhoto
+      })
+    }).catch(() => {});
+  }
+}
+
 /* ---------------- verification ---------------- */
 function screenVerify(){
   const step = state.verifyStep; // 1 — селфи, 2 — готово
@@ -2054,19 +2119,24 @@ function screenVerify(){
       <h2>Селфи с жестом</h2>
       <p>Покажите два пальца у лица — так мы убедимся, что за профилем живой человек.</p>
     </div>
-    <div class="cam">
-      <div class="cam-guide">лицо<br>в рамке</div>
-      <div class="cam-hint">Два пальца у лица · смотрите в камеру</div>
-      ${state.verifyBusy ? '<div class="cam-busy"><div class="ring"></div>Проверяем селфи…</div>' : ''}
+    <div class="cam ${state.selfiePhoto ? 'has-photo' : ''}">
+      ${state.selfiePhoto
+        ? `<img class="cam-photo" src="${state.selfiePhoto}" alt="ваше селфи"/>`
+        : `<div class="cam-guide">лицо<br>в рамке</div>
+           <div class="cam-hint">Два пальца у лица · смотрите в камеру</div>`}
+      ${state.verifyBusy ? '<div class="cam-busy"><div class="ring"></div>Отправляем…</div>' : ''}
     </div>
     <p class="cam-note">
       <svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
-      Селфи увидят только модераторы и удалят после проверки.
+      ${state.selfiePhoto
+        ? 'Фото увидят только модераторы. Можно переснять, если что-то не так.'
+        : 'Откроется камера телефона или выбор файла. Фото увидят только модераторы.'}
     </p>
     <div style="margin-top:auto;padding:16px 22px 26px">
-      <button class="btn btn-primary btn-wide" data-act="verify-shot" ${state.verifyBusy?'disabled':''}>
-        ${state.verifyBusy ? 'Проверяем…' : 'Сделать селфи'}
-      </button>
+      ${state.selfiePhoto
+        ? `<button class="btn btn-primary btn-wide" data-act="verify-shot" ${state.verifyBusy?'disabled':''}>Отправить на проверку</button>
+           <button class="btn btn-ghost btn-wide" data-act="verify-retake">Переснять</button>`
+        : `<button class="btn btn-primary btn-wide" data-act="verify-shot">Сделать селфи</button>`}
     </div>`;
 
   const doneBody = `
@@ -2523,25 +2593,18 @@ wrap.addEventListener('click', (e)=>{
   }
   else if(act==='verify-back'){ go(state.afterVerify === 'setup' ? 'reg' : 'profile'); }
   else if(act==='verify-shot'){
-    if(state.verifyBusy) return;
-    state.verifyBusy = true; render();
-    setTimeout(()=>{ state.verifyBusy = false; state.verifyStep = 2; render(); }, 1600);
+    if(!state.selfiePhoto){ pickSelfie(); return; }
+    tgHaptic('medium');
+    submitSelfie();
+    state.verifyStep = 2;
+    render();
   }
+  else if(act==='verify-retake'){ state.selfiePhoto = null; render(); }
   else if(act==='verify-done'){
-    state.verifyStatus = 'pending';
-    state.verified = false;
-    state.adminItems = state.adminItems.filter(x => !x.self);
-    state.adminItems.unshift({
-      id: 'self', self: true, name: ME.name, username: (state.tgUser && state.tgUser.username) || 'you',
-      age: ME.age, city: ME.city, at: Date.now(), status: 'pending', gesture: 'два пальца',
-      initial: (ME.name || 'Я')[0].toUpperCase(),
-      a: '#8A3E63', b: '#2B1226'
-    });
-    tgHaptic('success');
     const next = state.afterVerify;
     state.afterVerify = 'profile';
-    if(next === 'setup'){ go('setup'); toast('Проверка пройдена · остался ваш вечер'); }
-    else { go('profile'); toast('Профиль проверен'); }
+    if(next === 'setup'){ go('setup'); toast('Селфи на проверке у модератора'); }
+    else { go('profile'); toast('Селфи на проверке'); }
   }
   else if(act==='chat-actions'){ openSheet(actionsSheet(person(state.active))); }
   else if(act==='report'){ state.reportReason = null; openSheet(reportSheet(person(state.active))); }
@@ -2810,10 +2873,11 @@ document.querySelectorAll('[data-jump]').forEach(b=>{
 });
 
 boot();
-console.log('%cК тебе или ко мне · build v5.4 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
+console.log('%cК тебе или ко мне · build v5.5 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
 </script>
 </body>
 </html>
+
 
 
 

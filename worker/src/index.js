@@ -43,6 +43,7 @@ async function rememberUser(env, user) {
 const selfieRow = (r) => ({
   id: r.id, name: r.name, username: r.username, age: r.age, city: r.city,
   gesture: r.gesture, status: r.status, reason: r.reason, at: r.created_at,
+  photo: r.photo || null,
 });
 
 const reportRow = (r) => ({
@@ -96,12 +97,14 @@ export default {
       const who = await authUser(request, env, body);
       if (!who) return json({ ok: false, error: 'bad_initdata' }, 401, cors);
       if (!env.DB) return json({ ok: false, error: 'no_db' }, 500, cors);
+      const photo = typeof body.photo === 'string' && body.photo.startsWith('data:image/') ? body.photo : null;
+      if (photo && photo.length > 400000) return json({ ok: false, error: 'photo_too_large' }, 413, cors);
       const id = 's_' + who.user.id + '_' + Date.now();
       await env.DB.prepare(
-        'INSERT INTO selfies (id, user_id, name, username, age, city, gesture, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        'INSERT INTO selfies (id, user_id, name, username, age, city, gesture, photo, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
       ).bind(
         id, who.user.id, body.name || who.user.first_name || '', who.user.username || '',
-        Number(body.age) || null, body.city || 'Минск', body.gesture || 'два пальца', 'pending', Date.now()
+        Number(body.age) || null, body.city || 'Минск', body.gesture || 'два пальца', photo, 'pending', Date.now()
       ).run();
       return json({ ok: true, id }, 200, cors);
     }

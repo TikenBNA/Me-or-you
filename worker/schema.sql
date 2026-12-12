@@ -1,4 +1,4 @@
--- Схема Cloudflare D1 для «К тебе или ко мне»
+﻿-- Схема Cloudflare D1 для «К тебе или ко мне»
 -- Применить: npx wrangler d1 execute ktebe --remote --file=schema.sql
 
 CREATE TABLE IF NOT EXISTS users (
@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS selfies (
   age         INTEGER,
   city        TEXT,
   gesture     TEXT,
+  photo       TEXT,
   status      TEXT NOT NULL DEFAULT 'pending',   -- pending | approved | rejected
   reason      TEXT,
   created_at  INTEGER NOT NULL,
@@ -46,3 +47,4 @@ CREATE TABLE IF NOT EXISTS blocks (
   reason     TEXT,
   created_at INTEGER NOT NULL
 );
+

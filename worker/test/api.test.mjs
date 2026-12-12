@@ -23,7 +23,7 @@ function makeDB() {
           if (sql.startsWith('INSERT INTO users')) users.push({ id: p[0], username: p[1] });
           else if (sql.startsWith('INSERT INTO selfies')) selfies.push({
             id: p[0], user_id: p[1], name: p[2], username: p[3], age: p[4],
-            city: p[5], gesture: p[6], status: p[7], created_at: p[8], reason: null
+            city: p[5], gesture: p[6], photo: p[7], status: p[8], created_at: p[9], reason: null
           });
           else if (sql.startsWith('INSERT INTO reports')) reports.push({
             id: p[0], from_id: p[1], from_username: p[2], to_id: p[3], to_username: p[4],
@@ -77,7 +77,8 @@ async function call(path, { body, initData, method = 'POST' } = {}) {
 assert.equal((await call('/api/selfie', { body: { name: 'X' } })).status, 401);
 
 // 2. селфи от пользователя
-const submitted = await call('/api/selfie', { body: { initData: userInit, name: 'Артём', age: 29, city: 'Минск' } });
+const PHOTO = 'data:image/jpeg;base64,' + 'A'.repeat(200);
+const submitted = await call('/api/selfie', { body: { initData: userInit, name: 'Артём', age: 29, city: 'Минск', photo: PHOTO } });
 assert.equal(submitted.status, 200);
 assert.equal(store.selfies.length, 1);
 assert.equal(store.selfies[0].status, 'pending');
@@ -88,6 +89,7 @@ const queue = await call('/api/admin/selfies', { initData: adminInit, method: 'G
 assert.equal(queue.status, 200);
 assert.equal(queue.json.items.length, 1);
 assert.equal(queue.json.items[0].name, 'Артём');
+assert.equal(queue.json.items[0].photo, PHOTO, 'фото должно вернуться в админку');
 
 // 4. одобрение
 const approved = await call('/api/admin/selfie', { body: { initData: adminInit, id: store.selfies[0].id, decision: 'approved' } });
@@ -116,3 +118,4 @@ assert.equal(store.reports[0].status, 'resolved');
 assert.equal(store.blocks.length, 1);
 
 console.log('ok: 10 проверок API с базой пройдено');
+
