@@ -10,3 +10,12 @@ ALLOWED_ORIGIN = "https://tikenbna.github.io"
 MAX_AGE_SEC = "86400"
 # Кто видит админку. Проверяется на сервере по username из initData.
 ADMIN_USERNAME = "LadnoVac"
+
+# База для заявок, жалоб и блокировок.
+# 1) npx wrangler d1 create ktebe
+# 2) вставьте выданный database_id ниже
+# 3) npx wrangler d1 execute ktebe --remote --file=schema.sql
+[[d1_databases]]
+binding = "DB"
+database_name = "ktebe"
+database_id = "ВСТАВЬТЕ_DATABASE_ID"
