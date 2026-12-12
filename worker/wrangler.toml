@@ -1,4 +1,4 @@
-name = "ktebe-api"
+﻿name = "ktebe-api"
 main = "src/index.js"
 compatibility_date = "2026-01-01"
 
@@ -7,6 +7,8 @@ ALLOWED_ORIGIN = "https://tikenbna.github.io"
 MAX_AGE_SEC = "86400"
 # Кто видит админку. Проверяется на сервере по username из initData.
 ADMIN_USERNAME = "LadnoVac"
+# Ваш Telegram-id — надёжнее ника
+ADMIN_ID = "869958967"
 
 # Хранилище заявок, жалоб и блокировок.
 # Создано командой:
@@ -14,3 +16,4 @@ ADMIN_USERNAME = "LadnoVac"
 [[kv_namespaces]]
 binding = "KV"
 id = "c81d9dd47c6a4fe0a2f76b22a582ea39"
+

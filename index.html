@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="build" content="v5.9-2026-12-12"/>
+<meta name="build" content="v6.0-2026-12-12"/>
 <script>window.KTEM_API = window.KTEM_API || "";</script>
 <meta http-equiv="Cache-Control" content="no-store"/>
-<title>К тебе или ко мне — макет v5.9</title>
+<title>К тебе или ко мне — v6.0</title>
 <style>
   :root{
     --bg:#0A0810;
@@ -752,7 +752,7 @@
       <div class="mark">К⇄М</div>
       <div>
         <div class="brand-name">К ТЕБЕ ИЛИ КО МНЕ</div>
-        <div class="brand-sub">макет · v5.9 · Минск</div>
+        <div class="brand-sub">v6.0 · Минск</div>
       </div>
     </div>
     <h1>Один вечер.<br><em>По-честному.</em></h1>
@@ -778,15 +778,15 @@
       <button data-jump="reset">Сбросить</button>
     </div>
     <div class="changelog">
-      <span class="eyebrow">Что нового в v5.9</span>
+      <span class="eyebrow">Что нового в v6.0</span>
       <ul>
+        <li>Админка по Telegram ID</li>
         <li>Модерация фото профилей</li>
         <li>Правила и политика данных</li>
-        <li>Фото видно после мэтча</li>
         <li>Живые чаты и уведомления</li>
         <li>Удаление аккаунта</li>
       </ul>
-      <div class="build">сборка v5.9 · 12.12.2026</div>
+      <div class="build">сборка v6.0 · 12.12.2026</div>
     </div>
     <p class="hint">Данные локальные, ничего не отправляется. Демо-профили вымышлены. 18+</p>
   </aside>
@@ -1372,7 +1372,7 @@ function screenWelcome(){
     </div>
     <div class="welcome-top">
       <div class="wl-brand"><span class="wl-dot">К⇄М</span> 18+</div>
-      <span class="wl-ver">v5.9 · Минск</span>
+      <span class="wl-ver">v6.0 · Минск</span>
     </div>
     <h1>К тебе<br>или <span>ко мне</span></h1>
     <p class="lede">Знакомства на один вечер. Совпадение по настроению и границам, место выбираете сразу — без анкет и переписки на неделю.</p>
@@ -1958,10 +1958,12 @@ function screenReg(){
 
 /* ---------------- admin ---------------- */
 const ADMIN_USERNAME = 'ladnovac';
+const ADMIN_ID = '869958967';
 
 function isAdmin(){
   if(state.demoAdmin || state.serverAdmin) return true;
   const u = state.tgUser;
+  if(u && String(u.id) === ADMIN_ID) return true;
   return !!(u && u.username && String(u.username).toLowerCase() === ADMIN_USERNAME);
 }
 
@@ -3184,10 +3186,12 @@ document.querySelectorAll('[data-jump]').forEach(b=>{
 });
 
 boot();
-console.log('%cК тебе или ко мне · build v5.9 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
+console.log('%cК тебе или ко мне · build v6.0 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
 </script>
 </body>
 </html>
+
+
 
 
 

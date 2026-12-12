@@ -1,4 +1,4 @@
-import { validateInitData } from './validate.js';
+﻿import { validateInitData } from './validate.js';
 
 const json = (body, status = 200, extra = {}) =>
   new Response(JSON.stringify(body), {
@@ -28,7 +28,9 @@ async function authUser(request, env, body) {
   const result = await validateInitData(initData, env.BOT_TOKEN, Number(env.MAX_AGE_SEC || 86400));
   if (!result.ok) return null;
   const adminName = String(env.ADMIN_USERNAME || '').toLowerCase();
-  const admin = !!adminName && String(result.user.username || '').toLowerCase() === adminName;
+  const adminIds = String(env.ADMIN_ID || '').split(',').map(s => s.trim()).filter(Boolean);
+  const admin = adminIds.includes(String(result.user.id)) ||
+    (!!adminName && String(result.user.username || '').toLowerCase() === adminName);
   return { user: result.user, admin };
 }
 
@@ -367,5 +369,6 @@ export default {
     return json({ ok: false, error: 'not_found' }, 404, cors);
   },
 };
+
 
 
