@@ -58,6 +58,9 @@ $tgToken = $cfg['TELEGRAM_BOT_TOKEN']
 $tgName  = $cfg['TELEGRAM_BOT_USERNAME']
 $public  = $cfg['PUBLIC_URL']
 
+# адрес API для сборки (если воркер уже развёрнут)
+if ($cfg['KTEM_API']) { $env:KTEM_API = $cfg['KTEM_API'] }
+
 Write-Host "GitHub: $user/$repo ($branch)" -ForegroundColor Cyan
 Write-Host "Токен: $(Mask $token)   Deploy key: $(if($deploy){'есть'}else{'нет'})   Telegram: $(Mask $tgToken)"
 
@@ -185,6 +188,7 @@ Write-Host "`nГотово." -ForegroundColor Green
 Write-Host "Репозиторий: https://github.com/$user/$repo"
 Write-Host "Приложение:  $public"
 if ($tgName) { Write-Host "Telegram:    https://t.me/$tgName" }
+
 
 
 

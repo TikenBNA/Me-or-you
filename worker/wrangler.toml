@@ -1,0 +1,10 @@
+name = "ktebe-api"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+# BOT_TOKEN не пишется сюда — только через secret:
+#   npx wrangler secret put BOT_TOKEN
+
+[vars]
+ALLOWED_ORIGIN = "https://tikenbna.github.io"
+MAX_AGE_SEC = "86400"

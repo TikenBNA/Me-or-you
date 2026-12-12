@@ -1,11 +1,12 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="build" content="v5.0-2026-12-12"/>
+<meta name="build" content="v5.1-2026-12-12"/>
+<script>window.KTEM_API = window.KTEM_API || "";</script>
 <meta http-equiv="Cache-Control" content="no-store"/>
-<title>К тебе или ко мне — макет v5.0</title>
+<title>К тебе или ко мне — макет v5.1</title>
 <style>
   :root{
     --bg:#0A0810;
@@ -672,7 +673,7 @@
       <div class="mark">К⇄М</div>
       <div>
         <div class="brand-name">К ТЕБЕ ИЛИ КО МНЕ</div>
-        <div class="brand-sub">макет · v5.0 · Минск</div>
+        <div class="brand-sub">макет · v5.1 · Минск</div>
       </div>
     </div>
     <h1>Один вечер.<br><em>По-честному.</em></h1>
@@ -697,15 +698,15 @@
       <button data-jump="reset">Сбросить</button>
     </div>
     <div class="changelog">
-      <span class="eyebrow">Что нового в v5.0</span>
+      <span class="eyebrow">Что нового в v5.1</span>
       <ul>
         <li>Вход через Telegram — без номера</li>
-        <li>Город: Минск</li>
-        <li>Имя и возраст — из Telegram</li>
-        <li>Проверка селфи при входе</li>
+        <li>Подпись проверяется на сервере</li>
+        <li>Профиль сохраняется между сессиями</li>
+        <li>Минск вместо Москвы</li>
         <li>Чаты не истекают</li>
       </ul>
-      <div class="build">сборка v5.0 · 12.12.2026</div>
+      <div class="build">сборка v5.1 · 12.12.2026</div>
     </div>
     <p class="hint">Данные локальные, ничего не отправляется. Демо-профили вымышлены. 18+</p>
   </aside>
@@ -926,6 +927,8 @@ const state = {
   verifyBusy:false,
   regStep:'auth',
   tgUser:null,
+  serverVerified:false,
+  registered:false,
   regName:'Кирилл',
   birth:'14.06.1997',
   regError:'',
@@ -941,6 +944,22 @@ const state = {
 /* ---------------- helpers ---------------- */
 const TG = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
 let IN_TG = false;
+const API = String(window.KTEM_API || '').replace(/\/+$/, '');
+
+async function verifyOnServer(){
+  if(!IN_TG || !API || !TG || !TG.initData) return null;
+  try {
+    const r = await fetch(API + '/api/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ initData: TG.initData })
+    });
+    const j = await r.json();
+    return (r.ok && j && j.ok && j.user) ? j.user : null;
+  } catch (e) {
+    return null;
+  }
+}
 function tgHaptic(type){
   if(!IN_TG || !TG || !TG.HapticFeedback) return;
   try {
@@ -1035,6 +1054,62 @@ function ageFrom(str){
   return age > 0 && age < 120 ? age : null;
 }
 
+/* ---------------- сохранение профиля ---------------- */
+const STORE_KEY = 'ktebe_v5';
+
+function saveState(){
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      regName: state.regName,
+      birth: state.birth,
+      registered: state.registered,
+      verified: state.verified,
+      gender: state.gender,
+      seeking: state.seeking,
+      place: state.place,
+      format: state.format,
+      tags: [...state.myTags],
+      chats: state.chats,
+      decided: [...state.decided],
+      inboxHidden: [...state.inboxHidden],
+      blocked: [...state.blocked],
+      savedAt: Date.now()
+    }));
+  } catch (e) { /* приватный режим — просто не сохраняем */ }
+}
+
+function loadState(){
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { return null; }
+}
+
+function applySaved(s){
+  if (!s) return;
+  if (s.regName) state.regName = s.regName;
+  if (s.birth) state.birth = s.birth;
+  state.registered = !!s.registered;
+  state.verified = !!s.verified;
+  if (s.gender) state.gender = s.gender;
+  if (s.seeking) state.seeking = s.seeking;
+  if (s.place) state.place = s.place;
+  if (s.format) state.format = s.format;
+  if (Array.isArray(s.tags) && s.tags.length) state.myTags = new Set(s.tags);
+  if (s.chats && typeof s.chats === 'object') state.chats = s.chats;
+  if (Array.isArray(s.decided)) state.decided = new Set(s.decided);
+  if (Array.isArray(s.inboxHidden)) state.inboxHidden = new Set(s.inboxHidden);
+  if (Array.isArray(s.blocked)) state.blocked = new Set(s.blocked);
+  ME.name = state.regName;
+  ME.gender = state.gender;
+  const age = ageFrom(state.birth);
+  if (age) ME.age = age;
+}
+
+function clearSaved(){
+  try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+}
+
 /* ---------------- screens ---------------- */
 function screenWelcome(){
   return `
@@ -1045,7 +1120,7 @@ function screenWelcome(){
     </div>
     <div class="welcome-top">
       <div class="wl-brand"><span class="wl-dot">К⇄М</span> 18+</div>
-      <span class="wl-ver">v5.0 · Минск</span>
+      <span class="wl-ver">v5.1 · Минск</span>
     </div>
     <h1>К тебе<br>или <span>ко мне</span></h1>
     <p class="lede">Знакомства на один вечер. Совпадение по настроению и границам, место выбираете сразу — без анкет и переписки на неделю.</p>
@@ -1064,7 +1139,7 @@ function screenWelcome(){
 
     <div class="welcome-actions">
       <button class="btn btn-primary btn-wide" data-act="enter">
-        Мне есть 18 — войти
+        ${state.registered && state.verified ? 'Продолжить как ' + esc(ME.name) : 'Мне есть 18 — войти'}
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
       </button>
       <button class="btn btn-ghost" data-act="rules">Правила и безопасность</button>
@@ -1517,7 +1592,9 @@ function screenReg(){
         <div class="tg-who"><b>${esc(u.first_name || 'Вы')}</b><span>${esc(uname)}</span></div>
         <span class="tg-ok">✓</span>
       </div>
-      <p class="reg-note">Вы вошли через Telegram — SMS и пароль не нужны.</p>
+      <p class="reg-note">${state.serverVerified
+        ? 'Подпись Telegram проверена на сервере'
+        : (API ? 'Сервер проверки недоступен — работаем локально' : 'Вы вошли через Telegram — SMS и пароль не нужны.')}</p>
       ${err}
       <div style="margin-top:auto;padding:16px 22px 26px">
         <button class="btn btn-primary btn-wide" data-act="reg-tg-next">Продолжить</button>
@@ -1750,6 +1827,7 @@ function render(){
   }
 
   syncTgChrome();
+  saveState();
 }
 
 function go(screen){ state.screen = screen; render(); }
@@ -1950,7 +2028,11 @@ wrap.addEventListener('click', (e)=>{
   if(!btn) return;
   const act = btn.dataset.act;
 
-  if(act==='enter'){ state.regError=''; state.regStep='auth'; go('reg'); }
+  if(act==='enter'){
+    state.regError='';
+    if(state.registered && state.verified){ go('feed'); return; }
+    state.regStep='auth'; go('reg');
+  }
   else if(act==='rules'){ toast('18+. Встречи — только по обоюдному согласию'); }
   else if(act==='back'){ state.screen='welcome'; render(); }
   else if(act==='to-feed'){ state.screen='feed'; render(); }
@@ -1986,6 +2068,7 @@ wrap.addEventListener('click', (e)=>{
     if(!age){ state.regError = 'Дата рождения в формате ДД.ММ.ГГГГ'; render(); return; }
     if(age < 18){ state.regError = 'Сервис только для 18+. Доступ закрыт'; render(); return; }
     ME.name = name; ME.age = age; state.regName = name; state.birth = birth;
+    state.registered = true;
     state.regError = ''; state.afterVerify = 'setup'; state.verifyStep = 1;
     go('verify');
   }
@@ -2116,6 +2199,9 @@ function boot(){
   }
 
   const now = Date.now();
+  // сохранённый профиль важнее того, что пришло из Telegram
+  applySaved(loadState());
+
   // демо-диалоги
   if(person('mark')){
     state.chats['mark'] = { unread:1, createdAt:now-3*3600*1000, place:'keys', msgs:[
@@ -2177,14 +2263,26 @@ function boot(){
     const tick = ()=>{ clock.textContent = new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}); };
     tick(); setInterval(tick, 20000);
   }
+
+  // серверная проверка подписи Telegram (если API подключён)
+  if(IN_TG && API){
+    verifyOnServer().then(u => {
+      if(!u) return;
+      state.serverVerified = true;
+      state.tgUser = Object.assign({}, state.tgUser, u);
+      if(u.first_name && (!state.regName || state.regName === 'Кирилл')) state.regName = u.first_name;
+      if(['reg','welcome','profile'].includes(state.screen)) render();
+    });
+  }
 }
 
 document.querySelectorAll('[data-jump]').forEach(b=>{
   b.addEventListener('click', ()=>{
     const v = b.dataset.jump;
     if(v==='reset'){
+      clearSaved();
       state.myTags = new Set(ME.tags); state.decided.clear(); state.chats = {}; state.inboxHidden = new Set();
-      state.blocked = new Set(); state.verified = false; state.verifyStep = 1;
+      state.blocked = new Set(); state.verified = false; state.verifyStep = 1; state.registered = false;
       state.filters = { dist:5, age:'all', place:'any', verified:false };
       state.active = null; state.pending = null; state.format='сегодня вечером'; state.place='me';
       state.screen='welcome'; boot(); return;
@@ -2209,7 +2307,8 @@ document.querySelectorAll('[data-jump]').forEach(b=>{
 });
 
 boot();
-console.log('%cК тебе или ко мне · build v5.0 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
+console.log('%cК тебе или ко мне · build v5.1 · Минск','color:#FF5C77;font-weight:700;font-size:13px');
 </script>
 </body>
 </html>
+

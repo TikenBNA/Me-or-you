@@ -15,6 +15,11 @@ sdk = '<script src="https://telegram.org/js/telegram-web-app.js"></script>\n<scr
 if "telegram-web-app.js" not in html:
     html = html.replace("<script>\n/* =========================================================================", sdk, 1)
 
+# адрес API для серверной проверки initData (если задан при сборке)
+api_url = os.environ.get("KTEM_API", "").strip()
+if api_url:
+    html = html.replace('window.KTEM_API = window.KTEM_API || "";', f'window.KTEM_API = "{api_url}";', 1)
+
 # в Telegram приложение открывается сразу, без рамки телефона
 if "tg-shell" not in html:
     html = html.replace("</head>", '<style id="tg-shell">html.tg .stage{display:block}</style></head>', 1)
