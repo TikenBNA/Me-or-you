@@ -455,9 +455,13 @@ export class ChatRoom {
   }
 
   async webSocketMessage(ws, message) {
-    try { ws.send(JSON.stringify({ type: 'pong' })); } catch (e) {}
+    for (const other of this.ctx.getWebSockets()) {
+      if (other === ws) continue;
+      try { other.send(typeof message === 'string' ? message : '{}'); } catch (e) {}
+    }
   }
 
   async webSocketClose(ws) { try { ws.close(); } catch (e) {} }
 }
+
 
