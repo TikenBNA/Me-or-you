@@ -25,6 +25,18 @@
 
 Телефона и SMS в сценарии нет вообще. Дальше — профиль вечера и подбор.
 
+## CI/CD
+
+`.github/workflows/worker.yml` — на каждый push прогоняет тесты воркера, а на `main`
+деплоит его в Cloudflare и проверяет `/api/health`.
+
+Чтобы включить деплой из Actions, добавьте в репозиторий два секрета
+(Settings → Secrets and variables → Actions):
+
+- `CLOUDFLARE_API_TOKEN` — токен с правами Workers Scripts: Edit и D1/KV;
+- `CLOUDFLARE_ACCOUNT_ID` — id аккаунта.
+
+Секрет `BOT_TOKEN` уже лежит в воркере и при деплое не стирается.
 ## Модерация селфи
 
 После селфи профиль **не** получает бейдж автоматически: заявка уходит в очередь модерации,
@@ -219,6 +231,7 @@ index.html?s=chat&p=timur        — конкретный диалог
 index.html?s=report&p=timur      — жалоба на пользователя
 index.html?clock=9:41            — фиксированное время в статус-баре
 ```
+
 
 
 

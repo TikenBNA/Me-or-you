@@ -1,0 +1,47 @@
+name: worker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'worker/**'
+      - '.github/workflows/worker.yml'
+  pull_request:
+    paths:
+      - 'worker/**'
+  workflow_dispatch:
+
+jobs:
+  test-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Тесты подписи
+        run: node worker/test/validate.test.mjs
+
+      - name: Тесты API
+        run: node worker/test/api.test.mjs
+
+      - name: Деплой воркера
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && env.CF_TOKEN != ''
+        working-directory: worker
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+          CI: 'true'
+        run: npx --yes wrangler@latest deploy
+
+      - name: Проверка живости
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && env.CF_TOKEN != ''
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          sleep 5
+          curl -fsS https://ktebe-api.tikenbna.workers.dev/api/health
