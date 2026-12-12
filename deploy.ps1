@@ -95,12 +95,15 @@ if (-not (Test-Path (Join-Path $root '.git'))) {
   git checkout -q -b $branch
   if ($LASTEXITCODE -ne 0) { throw "не удалось создать ветку $branch" }
 }
+# локальная подпись, чтобы работали и коммит, и merge
+git config user.name "$user"
+git config user.email "$user@users.noreply.github.com"
 $hasChanges = (git status --porcelain)
 if ([string]::IsNullOrWhiteSpace($hasChanges)) {
   Write-Host "Изменений нет, коммит пропущен."
 } else {
   git add -A
-  git -c user.name="$user" -c user.email="$user@users.noreply.github.com" commit -q -m "К тебе или ко мне: макет и сборка"
+  git commit -q -m "К тебе или ко мне: макет и сборка"
   if ($LASTEXITCODE -ne 0) { throw 'git commit не удался' }
   Write-Host "Закоммичено."
 }
@@ -181,6 +184,7 @@ Write-Host "`nГотово." -ForegroundColor Green
 Write-Host "Репозиторий: https://github.com/$user/$repo"
 Write-Host "Приложение:  $public"
 if ($tgName) { Write-Host "Telegram:    https://t.me/$tgName" }
+
 
 
 
