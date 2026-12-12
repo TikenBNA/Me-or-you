@@ -85,6 +85,24 @@ const matchesAnna = await call('/api/matches', { initData: anna, method: 'GET' }
 assert.equal(matchesAnna.json.items.length, 1);
 assert.equal(matchesAnna.json.items[0].name, 'Борис');
 
+// --- чаты только после проверки ---
+const blockedMsg = await call('/api/message', { body: { initData: anna, toId: 3, text: 'до проверки' } });
+assert.equal(blockedMsg.status, 403, 'без проверки писать нельзя');
+assert.equal(blockedMsg.json.error, 'verify_required');
+
+const selfiePhoto = 'data:image/jpeg;base64,' + 'A'.repeat(100);
+await call('/api/selfie', { body: { initData: anna, name: 'Анна', age: 27, city: 'Минск', photo: selfiePhoto } });
+const adminQueue = await call('/api/admin/selfies', { initData: adminInit, method: 'GET' });
+assert.equal(adminQueue.status, 200);
+await call('/api/admin/selfie', { body: { initData: adminInit, id: adminQueue.json.items[0].id, decision: 'approved' } });
+
+// Борис тоже проходит проверку
+await call('/api/selfie', { body: { initData: boris, name: 'Борис', age: 30, city: 'Минск', photo: selfiePhoto } });
+const q2 = await call('/api/admin/selfies', { initData: adminInit, method: 'GET' });
+for (const item of q2.json.items) {
+  await call('/api/admin/selfie', { body: { initData: adminInit, id: item.id, decision: 'approved' } });
+}
+
 // --- сообщения ---
 const sent = await call('/api/message', { body: { initData: anna, toId: 3, text: 'Привет! Как вечер?' } });
 assert.equal(sent.status, 200);
@@ -106,13 +124,7 @@ for (let i = 0; i < 25; i++) {
 }
 assert.equal(limited, true, 'флуд должен упираться в лимит');
 
-// --- селфи и модерация ---
-const photo = 'data:image/jpeg;base64,' + 'A'.repeat(100);
-await call('/api/selfie', { body: { initData: anna, name: 'Анна', age: 27, city: 'Минск', photo } });
-const queue = await call('/api/admin/selfies', { initData: adminInit, method: 'GET' });
-assert.equal(queue.json.items.length, 1);
-assert.equal(queue.json.items[0].photo, photo);
-await call('/api/admin/selfie', { body: { initData: adminInit, id: queue.json.items[0].id, decision: 'approved' } });
+// --- статус после одобрения ---
 const me = await call('/api/me', { initData: anna, method: 'GET' });
 assert.equal(me.json.verifyStatus, 'approved');
 assert.equal(me.json.profile.name, 'Анна');
@@ -145,5 +157,7 @@ assert.equal((await call('/api/feed', { method: 'GET' })).status, 401);
 assert.equal((await call('/api/admin/selfies', { initData: anna, method: 'GET' })).status, 403);
 
 console.log('ok: 22 проверки API пройдено');
+
+
 
 

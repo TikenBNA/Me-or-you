@@ -80,6 +80,11 @@ async function rateLimit(kv, userId, limit = 30, scope = 'all') {
   return true;
 }
 
+async function verifyStatusFor(kv, userId) {
+  const mine = (await listAll(kv, 'selfie:')).filter(s => s.userId === userId).sort(byNewest);
+  return mine[0] ? mine[0].status : 'none';
+}
+
 async function bump(kv, event) {
   try {
     const day = new Date().toISOString().slice(0, 10);
@@ -381,6 +386,9 @@ export default {
 
     // ---------- сообщения ----------
     if (path === '/api/message' && request.method === 'POST' && body) {
+      if ((await verifyStatusFor(kv, who.user.id)) !== 'approved') {
+        return json({ ok: false, error: 'verify_required' }, 403, cors);
+      }
       const to = Number(body.toId);
       const text = String(body.text || '').slice(0, 2000).trim();
       if (!to || !text) return json({ ok: false, error: 'bad_request' }, 400, cors);
@@ -402,6 +410,9 @@ export default {
     }
 
     if (path === '/api/messages' && request.method === 'GET') {
+      if ((await verifyStatusFor(kv, who.user.id)) !== 'approved') {
+        return json({ ok: false, error: 'verify_required' }, 403, cors);
+      }
       const peer = Number(url.searchParams.get('peer'));
       const since = Number(url.searchParams.get('since') || 0);
       if (!peer) return json({ ok: false, error: 'bad_peer' }, 400, cors);
@@ -497,6 +508,7 @@ export class ChatRoom {
 
   async webSocketClose(ws) { try { ws.close(); } catch (e) {} }
 }
+
 
 
 

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="build" content="v6.8-2026-12-13"/>
+<meta name="build" content="v6.9-2026-12-13"/>
 <script>window.KTEM_API = window.KTEM_API || "";</script>
 <meta http-equiv="Cache-Control" content="no-store"/>
-<title>К тебе или ко мне — v6.8</title>
+<title>К тебе или ко мне — v6.9</title>
 <style>
   :root{
     --bg:#0A0810;
@@ -449,6 +449,12 @@
   .legal-text{padding:0 22px 8px}
   .legal-text h3{margin:16px 0 4px;font-size:13px;font-weight:650;letter-spacing:-.01em}
   .legal-text p{margin:0;font-size:12px;line-height:1.6;color:var(--muted)}
+  .chat-gate{margin:2px 22px 14px;padding:14px;border-radius:16px;border:1px solid rgba(255,184,92,.28);background:rgba(255,184,92,.07)}
+  .chat-gate b{display:block;font-size:13px;font-weight:650;color:#FFCF9A}
+  .chat-gate span{display:block;margin-top:5px;font-size:11.5px;line-height:1.5;color:var(--muted)}
+  .consent-row{display:flex;align-items:flex-start;gap:9px;text-align:left;background:none;border:0;padding:2px 2px 10px;color:#C6BED1;font:inherit;font-size:11.5px;line-height:1.45;cursor:pointer}
+  .consent-box{flex:0 0 auto;width:18px;height:18px;border-radius:6px;border:1px solid rgba(255,255,255,.24);display:grid;place-items:center;font-size:11px;color:#0A0810;background:rgba(255,255,255,.05);margin-top:1px}
+  .consent-row[aria-pressed="true"] .consent-box{background:#FF5C77;border-color:#FF5C77;color:#2A0B12}
   .photo-row{display:flex;align-items:center;gap:12px;margin:2px 22px 16px}
   .photo-pick{
     width:64px;height:64px;flex:0 0 auto;border-radius:20px;overflow:hidden;cursor:pointer;
@@ -761,7 +767,7 @@
       <div class="mark">К⇄М</div>
       <div>
         <div class="brand-name">К ТЕБЕ ИЛИ КО МНЕ</div>
-        <div class="brand-sub">v6.8 · Беларусь</div>
+        <div class="brand-sub">v6.9 · Беларусь</div>
       </div>
     </div>
     <h1>Один вечер.<br><em>По-честному.</em></h1>
@@ -789,7 +795,7 @@
     <div class="changelog">
       <span class="eyebrow">Что нового в v6.1</span>
       <ul>
-        <li>Чат без лишних запросов: WebSocket вместо опроса</li>
+        <li>Чаты только после проверки селфи</li>
         <li>Админка по Telegram ID</li>
         <li>Модерация фото профилей</li>
         <li>Правила и политика данных</li>
@@ -1017,6 +1023,7 @@ const state = {
   selfiePhoto:null,
   profilePhoto:null,
   city:'Минск',
+  consent:false,
   verifyStep:1,
   verifyBusy:false,
   serverPeople:{},
@@ -1365,6 +1372,7 @@ function saveState(){
       format: state.format,
       profilePhoto: state.profilePhoto,
       city: state.city,
+      consent: state.consent,
       tags: [...state.myTags],
       chats: state.chats,
       decided: [...state.decided],
@@ -1395,6 +1403,7 @@ function applySaved(s){
   if (s.format) state.format = s.format;
   if (s.profilePhoto) state.profilePhoto = s.profilePhoto;
   if (s.city) { state.city = s.city; ME.city = s.city; }
+  if (s.consent) state.consent = true;
   if (Array.isArray(s.tags) && s.tags.length) state.myTags = new Set(s.tags);
   if (s.chats && typeof s.chats === 'object') state.chats = s.chats;
   if (Array.isArray(s.decided)) state.decided = new Set(s.decided);
@@ -1420,7 +1429,7 @@ function screenWelcome(){
     </div>
     <div class="welcome-top">
       <div class="wl-brand"><span class="wl-dot">К⇄М</span> 18+</div>
-      <span class="wl-ver">v6.8 · Беларусь</span>
+      <span class="wl-ver">v6.9 · Беларусь</span>
     </div>
     <h1>К тебе<br>или <span>ко мне</span></h1>
     <p class="lede">Знакомства на один вечер. Совпадение по настроению и границам, место выбираете сразу — без анкет и переписки на неделю.</p>
@@ -1438,7 +1447,11 @@ function screenWelcome(){
     </div>
 
     <div class="welcome-actions">
-      <button class="btn btn-primary btn-wide" data-act="enter">
+      <button class="consent-row" data-act="consent" aria-pressed="${!!state.consent}">
+        <span class="consent-box">${state.consent ? '✓' : ''}</span>
+        <span>Мне 18+ и я принимаю правила и обработку персональных данных</span>
+      </button>
+      <button class="btn btn-primary btn-wide" data-act="enter" ${state.consent ? '' : 'disabled'}>
         ${state.registered ? 'Продолжить как ' + esc(ME.name) : 'Мне есть 18 — войти'}
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
       </button>
@@ -1477,6 +1490,10 @@ function screenRules(){
         <p>Профиль и мэтчи удаляются кнопкой в профиле. Переписка остаётся у собеседника — учитывайте это.</p>
         <h3>Чего нельзя</h3>
         <p>Публиковать чужие фото, предлагать услуги за деньги, писать несовершеннолетним, присылать интимные фото без согласия.</p>
+        <h3>Где хранятся данные</h3>
+        <p>Серверы Cloudflare (США и ЕС). Это трансграничная передача персональных данных — нажимая «Принимаю», вы даёте на неё согласие. Храним до удаления аккаунта.</p>
+        <h3>Запрещено законом</h3>
+        <p>Приложение — не площадка для услуг за деньги и не эскорт. Организация проституции в Беларуси уголовно наказуема; такие профили блокируются.</p>
         <h3>Связь</h3>
         <p>Вопросы и жалобы — кнопка «Пожаловаться» в чате или сообщение боту.</p>
       </div>
@@ -1713,6 +1730,7 @@ function screenChats(){
       <h2>Чаты</h2>
       <p>${rows.length ? rows.length+' '+plural(rows.length,'диалог','диалога','диалогов')+' · сохраняются' : 'диалоги по взаимному интересу'}</p>
     </div>
+    ${canChat() ? '' : `<div class="chat-gate"><b>Чаты откроются после проверки</b><span>Селфи с жестом подтвердит, что вы живой человек. Лента и лайки работают уже сейчас.</span><button class="btn btn-primary btn-wide" data-act="verify" style="margin-top:10px">Пройти проверку</button></div>`}
     <div class="scroll">
       ${rows.length ? `<div class="chat-list">${rows.map(({p,c,last,ts})=>{
         return `
@@ -1817,6 +1835,7 @@ function chatHeader(p, c){
 }
 
 function screenChat(){
+  if(!canChat()) return verifyGateScreen();
   const id = state.active;
   const p = person(id);
   if(!p) return screenChats();
@@ -1895,7 +1914,7 @@ function matchSheet(item){
     <button class="later" data-act="decide-later">Решим в чате</button>
 
     <div class="sheet-actions">
-      <button class="btn btn-primary btn-wide" data-act="open-chat">Открыть чат</button>
+      ${canChat() ? `<button class="btn btn-primary btn-wide" data-act="open-chat">Открыть чат</button>` : `<button class="btn btn-primary btn-wide" data-act="verify">Открыть чат после проверки</button>`}
     </div>
     <div class="sheet-safe">
       <svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
@@ -2750,7 +2769,46 @@ function skip(id){
   } else render();
 }
 
+function canChat(){ return state.verifyStatus === 'approved'; }
+
+function verifyGateSheet(){
+  return `
+  <div class="scrim" data-act="close-sheet"></div>
+  <div class="sheet">
+    <div class="sheet-grab"></div>
+    <div class="done-wrap" style="padding:16px 10px 6px">
+      <div class="done-circle" style="background:rgba(255,184,92,.1);border-color:rgba(255,184,92,.3);color:#FFCF9A">🔒</div>
+      <h2 style="font-size:23px">Чаты откроются после проверки</h2>
+      <p>Пока можно смотреть ленту и предлагать вечер. Селфи с жестом подтверждает, что вы живой человек — после одобрения модератором откроется переписка.</p>
+    </div>
+    <button class="btn btn-primary btn-wide" data-act="verify">Пройти проверку</button>
+    <button class="btn btn-ghost btn-wide" data-act="close-sheet" style="margin-top:8px">Позже</button>
+  </div>`;
+}
+
+function verifyGateScreen(){
+  return `
+  <section class="screen">
+    <div class="topbar">
+      <button class="icon-btn" data-act="to-chats" aria-label="К чатам">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="progress"><i style="width:100%"></i></div>
+      <span class="step-label">проверка</span>
+    </div>
+    <div class="done-wrap">
+      <div class="done-circle" style="background:rgba(255,184,92,.1);border-color:rgba(255,184,92,.3);color:#FFCF9A">🔒</div>
+      <h2>Сначала проверка</h2>
+      <p>Переписка открывается после одобрения селфи. Лента и лайки доступны уже сейчас.</p>
+    </div>
+    <div style="padding:16px 22px 26px">
+      <button class="btn btn-primary btn-wide" data-act="verify">Пройти проверку</button>
+    </div>
+  </section>`;
+}
+
 function openChat(id){
+  if(!canChat()){ openSheet(verifyGateSheet()); return; }
   const c = ensureChat(id);
   if(state.pendingPlace){ c.place = state.pendingPlace; state.pendingPlace = null; }
   c.unread = 0;
@@ -2919,6 +2977,7 @@ wrap.addEventListener('click', (e)=>{
     if(state.registered){ go('feed'); return; }
     state.regStep='auth'; go('reg');
   }
+  else if(act==='consent'){ state.consent = !state.consent; render(); }
   else if(act==='rules'){ state.screen = 'rules'; render(); }
   else if(act==='to-welcome'){ go('welcome'); }
   else if(act==='back'){ state.screen='welcome'; render(); }
@@ -3243,7 +3302,7 @@ function boot(){
     render();
     openSheet(reportSheet(person(p)));
   } else {
-    if(s && ['welcome','setup','feed','inbox','chats','profile'].includes(s)) state.screen = s;
+    if(s && ['welcome','setup','feed','inbox','chats','profile','rules'].includes(s)) state.screen = s;
     render();
   }
 
@@ -3303,10 +3362,15 @@ document.querySelectorAll('[data-jump]').forEach(b=>{
 });
 
 boot();
-console.log('%cК тебе или ко мне · build v6.8 · Беларусь','color:#FF5C77;font-weight:700;font-size:13px');
+console.log('%cК тебе или ко мне · build v6.9 · Беларусь','color:#FF5C77;font-weight:700;font-size:13px');
 </script>
 </body>
 </html>
+
+
+
+
+
 
 
 
