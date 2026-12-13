@@ -51,25 +51,73 @@ async function listAll(kv, prefix) {
 const byNewest = (a, b) => (b.at || b.updatedAt || 0) - (a.at || a.updatedAt || 0);
 const pairKey = (a, b) => (a < b ? a + '_' + b : b + '_' + a);
 
-async function notify(env, userId, text) {
-  if (!env.BOT_TOKEN || !userId) return;
+async function sendWith(token, chatId, text) {
+  if (!token || !chatId) return;
   try {
-    await fetch('https://api.telegram.org/bot' + env.BOT_TOKEN + '/sendMessage', {
+    await fetch('https://api.telegram.org/bot' + token + '/sendMessage', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: userId, text, disable_web_page_preview: true }),
+      body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),
     });
   } catch (e) { /* уведомление не критично */ }
 }
 
+// пользователю — всегда от основного бота
+async function notify(env, userId, text) {
+  await sendWith(env.BOT_TOKEN, userId, text);
+}
+
+// админу — от бота поддержки, чтобы не мусорить в основном
 async function notifyAdmin(env, kv, text) {
   let chatId = Number(env.ADMIN_CHAT_ID || 0);
   if (!chatId && kv) {
     const saved = await kv.get('admin:chat');
     if (saved) chatId = Number(saved);
   }
-  if (chatId) await notify(env, chatId, text);
+  await sendWith(env.SUPPORT_BOT_TOKEN || env.BOT_TOKEN, chatId, text);
 }
+
+// фото для верификации — отдельным ботом, только админу
+async function sendPhotoToAdmin(env, kv, dataUrl, caption, kind, id) {
+  let chatId = Number(env.ADMIN_CHAT_ID || 0);
+  if (!chatId && kv) {
+    const saved = await kv.get('admin:chat');
+    if (saved) chatId = Number(saved);
+  }
+  const token = env.VERIFY_BOT_TOKEN || env.SUPPORT_BOT_TOKEN || env.BOT_TOKEN;
+  if (!token || !chatId || typeof dataUrl !== 'string') return;
+  const markup = (kind && id) ? JSON.stringify({
+    inline_keyboard: [[
+      { text: '✅ Одобрить', callback_data: kind + ':approve:' + id },
+      { text: '✕ Отклонить', callback_data: kind + ':reject:' + id },
+    ]],
+  }) : null;
+  const m = /^data:image\/([a-zA-Z]+);base64,(.+)$/.exec(dataUrl);
+  if (!m) {
+    if (markup) {
+      await fetch('https://api.telegram.org/bot' + token + '/sendMessage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: chatId, text: caption, reply_markup: JSON.parse(markup) }),
+      }).catch(() => {});
+    } else {
+      await sendWith(token, chatId, caption);
+    }
+    return;
+  }
+  try {
+    const bytes = Uint8Array.from(atob(m[2]), ch => ch.charCodeAt(0));
+    const form = new FormData();
+    form.append('chat_id', String(chatId));
+    form.append('caption', caption);
+    form.append('photo', new Blob([bytes], { type: 'image/' + m[1] }), 'photo.' + m[1]);
+    if (markup) form.append('reply_markup', markup);
+    await fetch('https://api.telegram.org/bot' + token + '/sendPhoto', { method: 'POST', body: form });
+  } catch (e) {
+    await sendWith(token, chatId, caption);
+  }
+}
+
 
 async function rateLimit(kv, userId, limit = 30, scope = 'all') {
   const minute = Math.floor(Date.now() / 60000);
@@ -193,6 +241,58 @@ export default {
       doUrl.searchParams.set('uid', String(uid));
       return stub.fetch(new Request(doUrl, request));
     }
+    // ---------- бот верификации: кнопки Одобрить/Отклонить ----------
+    if (path === '/api/tg-verify' && request.method === 'POST') {
+      const secret = request.headers.get('X-Telegram-Bot-Api-Secret-Token') || '';
+      if (!env.VERIFY_SECRET || secret !== env.VERIFY_SECRET) {
+        return json({ ok: false, error: 'forbidden' }, 401, cors);
+      }
+      const update = await readJson(request);
+      const cq = update && update.callback_query;
+      if (cq && cq.data) {
+        const parts = String(cq.data).split(':');
+        const kind = parts[0], action = parts[1], id = parts.slice(2).join(':');
+        const ok = action === 'approve';
+        let label = 'Готово';
+        if (kind === 's') {
+          const item = await kv.get('selfie:' + id, 'json');
+          if (item) {
+            item.status = ok ? 'approved' : 'rejected';
+            item.reason = ok ? null : 'по решению модератора';
+            item.decidedAt = Date.now();
+            await kv.put('selfie:' + id, JSON.stringify(item));
+            await notify(env, item.userId, ok
+              ? 'Селфи проверено — бейдж «Проверен» в профиле.'
+              : 'Селфи не прошло проверку. Можно загрузить новое.');
+            label = ok ? 'Селфи одобрено' : 'Селфи отклонено';
+          }
+        } else if (kind === 'p') {
+          const prof = await kv.get('profile:' + id, 'json');
+          if (prof) {
+            prof.photoStatus = ok ? 'approved' : 'rejected';
+            await kv.put('profile:' + id, JSON.stringify(prof));
+            await notify(env, prof.id, ok
+              ? 'Фото профиля одобрено — его увидят после мэтча.'
+              : 'Фото профиля отклонено. Загрузите другое.');
+            label = ok ? 'Фото одобрено' : 'Фото отклонено';
+          }
+        }
+        try {
+          await fetch('https://api.telegram.org/bot' + env.VERIFY_BOT_TOKEN + '/answerCallbackQuery', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ callback_query_id: cq.id, text: label, show_alert: false }),
+          });
+          if (cq.message) {
+            await fetch('https://api.telegram.org/bot' + env.VERIFY_BOT_TOKEN + '/editMessageReplyMarkup', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ chat_id: cq.message.chat.id, message_id: cq.message.message_id, reply_markup: { inline_keyboard: [] } }),
+            });
+          }
+        } catch (e) { /* ответ не критичен */ }
+      }
+      return json({ ok: true }, 200, cors);
+    }
+
     // ---------- бот поддержки: идеи, баги, партнёрство ----------
     if (path === '/api/tg-support' && request.method === 'POST') {
       const secret = request.headers.get('X-Telegram-Bot-Api-Secret-Token') || '';
@@ -202,6 +302,8 @@ export default {
       const update = await readJson(request);
       const msg = update && update.message;
       if (msg && msg.chat && msg.chat.id) {
+        const adminId = env.ADMIN_CHAT_ID || await env.KV.get('admin:chat');
+        if (msg.from && String(msg.from.id) === String(adminId)) return json({ ok: true, skipped: 'admin' }, 200, cors);
         const from = msg.from || {};
         const who = from.username ? '@' + from.username : 'id ' + (from.id || '?');
         const text = String(msg.text || msg.caption || '(без текста)').slice(0, 3000);
@@ -353,7 +455,7 @@ export default {
       };
       await kv.put('profile:' + who.user.id, JSON.stringify(profile));
       await bump(kv, 'profiles');
-      if (photoChanged) await notifyAdmin(env, kv, 'Новое фото профиля: ' + (profile.name || 'без имени'));
+      if (photoChanged) await sendPhotoToAdmin(env, kv, photo, 'Фото профиля: ' + (profile.name || 'без имени') + ' · @' + (profile.username || 'user'), 'p', who.user.id);
       return json({ ok: true, photoStatus: profile.photoStatus }, 200, cors);
     }
 
@@ -458,7 +560,7 @@ export default {
       };
       await kv.put('selfie:' + id, JSON.stringify(item));
       await bump(kv, 'selfies');
-      await notifyAdmin(env, kv, 'Новая заявка на селфи: ' + (item.name || 'без имени') + ', ' + (item.age || '—'));
+      await sendPhotoToAdmin(env, kv, photo, 'Заявка на селфи: ' + (item.name || 'без имени') + ', ' + (item.age || '—') + ' · @' + (item.username || 'user') + ' · ' + (item.city || ''), 's', id);
       return json({ ok: true, id }, 200, cors);
     }
 
@@ -535,6 +637,10 @@ export class ChatRoom {
 
   async webSocketClose(ws) { try { ws.close(); } catch (e) {} }
 }
+
+
+
+
 
 
 
