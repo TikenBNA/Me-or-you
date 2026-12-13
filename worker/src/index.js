@@ -192,14 +192,21 @@ const publicReport = (r) => ({
   transcript: Array.isArray(r.transcript) ? r.transcript : [],
 });
 
-const publicProfile = (p) => ({
-  id: p.id, name: p.name, age: p.age, gender: p.gender, seeking: p.seeking,
-  city: p.city, tags: p.tags || [],
-  photo: p.photoStatus === 'approved' ? (p.photo || null) : null,
-  photoStatus: p.photoStatus || null,
-  username: p.username || '',
-  updatedAt: p.updatedAt || 0,
-});
+const publicProfile = (p, revealed) => {
+  const hidden = !!p.incognito && !revealed;
+  return {
+    id: p.id,
+    name: hidden ? 'Инкогнито' : p.name,
+    age: p.age, gender: p.gender, seeking: p.seeking,
+    city: p.city, tags: p.tags || [],
+    photo: p.photoStatus === 'approved' && !hidden ? (p.photo || null) : null,
+    photoStatus: p.photoStatus || null,
+    username: hidden ? '' : (p.username || ''),
+    incognito: !!p.incognito,
+    revealed: !!revealed,
+    updatedAt: p.updatedAt || 0,
+  };
+};
 
 const ownProfile = (p) => Object.assign(publicProfile(p), { photo: p.photo || null });
 
@@ -388,7 +395,7 @@ export default {
     const needsAuth = path.startsWith('/api/me') || path.startsWith('/api/profile') ||
       path.startsWith('/api/feed') || path.startsWith('/api/like') || path.startsWith('/api/matches') ||
       path.startsWith('/api/message') || path.startsWith('/api/selfie') || path.startsWith('/api/report') ||
-      path.startsWith('/api/delete') || path.startsWith('/api/ws-ticket') || path.startsWith('/api/admin/');
+      path.startsWith('/api/delete') || path.startsWith('/api/ws-ticket') || path.startsWith('/api/reveal') || path.startsWith('/api/admin/');
 
     let body = null;
     if (needsAuth) body = await readJson(request);
@@ -573,7 +580,7 @@ export default {
         tags: tags.map(t => t.slice(0, 24)),
         photo,
         photoStatus: photo ? (photoChanged ? 'pending' : (existing && existing.photoStatus) || 'pending') : null,
-        discreet: !!body.discreet,
+        incognito: !!body.incognito,
         username: who.user.username || '',
         updatedAt: Date.now(),
       };
@@ -589,10 +596,15 @@ export default {
       const blocked = new Set((await listAll(kv, 'block:')).map(b => b.userId));
       const all = await listAll(kv, 'profile:');
       const items = all
-        .filter(p => p.id !== who.user.id && !blocked.has(p.id) && !p.discreet && (!city || p.city === city))
+        .filter(p => p.id !== who.user.id && !blocked.has(p.id) && (!city || p.city === city))
         .sort(byNewest)
-        .slice(0, 30)
-        .map(publicProfile);
+        .slice(0, 30);
+      const feedItems = [];
+      for (const p of items) {
+        const revealed = p.incognito ? !!(await kv.get('reveal:' + p.id + ':' + who.user.id)) : true;
+        feedItems.push(publicProfile(p, revealed));
+      }
+      return json({ ok: true, items: feedItems }, 200, cors);
       return json({ ok: true, items }, 200, cors);
     }
 
@@ -611,7 +623,7 @@ export default {
         await addMatch(kv, who.user.id, to);
         await addMatch(kv, to, who.user.id);
         const peerP = await kv.get('profile:' + to, 'json');
-        await notify(env, to, peerP && peerP.discreet ? 'Новый взаимный интерес в приложении' : 'Взаимно! Откройте «К тебе или ко мне», чтобы написать.');
+        await notify(env, to, peerP && peerP.incognito ? 'Новый взаимный интерес в приложении' : 'Взаимно! Откройте «К тебе или ко мне», чтобы написать.');
         await bump(kv, 'matches');
       }
       return json({ ok: true, matched }, 200, cors);
@@ -622,7 +634,9 @@ export default {
       const items = [];
       for (const m of list) {
         const p = await kv.get('profile:' + m.id, 'json');
-        if (p) items.push({ id: p.id, name: p.name, age: p.age, photo: p.photoStatus === 'approved' ? (p.photo || null) : null, at: m.at, tags: p.tags || [] });
+        if (!p) continue;
+        const revealed = p.incognito ? !!(await kv.get('reveal:' + p.id + ':' + who.user.id)) : true;
+        items.push(Object.assign(publicProfile(p, revealed), { at: m.at }));
       }
       return json({ ok: true, items }, 200, cors);
     }
@@ -634,6 +648,17 @@ export default {
       return json({ ok: true, ticket }, 200, cors);
     }
 
+
+    if (path === '/api/reveal' && request.method === 'POST' && body) {
+      const to = Number(body.toId);
+      if (!to) return json({ ok: false, error: 'bad_target' }, 400, cors);
+      const mine = await kv.get('profile:' + who.user.id, 'json');
+      await kv.put('reveal:' + who.user.id + ':' + to, '1');
+      const shown = mine && mine.name ? mine.name : 'Собеседник';
+      await notify(env, to, shown + ' раскрыл(а) имя в чате — теперь вы видите его в профиле.');
+      await logAction(kv, who.user.id, 'user.reveal', to, shown);
+      return json({ ok: true }, 200, cors);
+    }
 
     // ---------- сообщения ----------
     if (path === '/api/message' && request.method === 'POST' && body) {
@@ -651,7 +676,7 @@ export default {
       await kv.put(key, JSON.stringify(msgs.slice(-200)));
       await bump(kv, 'messages');
       const peer = await kv.get('profile:' + to, 'json');
-      const quiet = peer && peer.discreet;
+      const quiet = peer && peer.incognito;
       await notify(env, to, quiet ? 'Новое сообщение в «К тебе или ко мне»' : (who.user.first_name || 'Собеседник') + ': ' + text.slice(0, 120));
       if (env.CHAT) {
         try {
@@ -765,6 +790,10 @@ export class ChatRoom {
 
   async webSocketClose(ws) { try { ws.close(); } catch (e) {} }
 }
+
+
+
+
 
 
 

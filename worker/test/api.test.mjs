@@ -68,11 +68,21 @@ assert.equal(photoQueue.json.items.length, 1);
 await call('/api/admin/photo', { body: { initData: adminInit, id: 3, decision: 'approved' } });
 const feedShown = await call('/api/feed', { initData: anna, method: 'GET' });
 assert.equal(feedShown.json.items[0].photo, PHOTO_B, 'одобренное фото видно');
-// дискретность: профиль скрывается из ленты
-await call('/api/profile', { body: { initData: boris, name: 'Борис', age: 30, gender: 'm', seeking: 'f', city: 'Минск', tags: ['флирт'], discreet: true } });
-const feedDiscreet = await call('/api/feed', { initData: anna, method: 'GET' });
-assert.equal(feedDiscreet.json.items.some(x => x.id === 3), false, 'дискретный профиль скрыт из ленты');
-await call('/api/profile', { body: { initData: boris, name: 'Борис', age: 30, gender: 'm', seeking: 'f', city: 'Минск', tags: ['флирт'], discreet: false } });
+// инкогнито: имя и фото скрыты, профиль в ленте остаётся
+await call('/api/profile', { body: { initData: boris, name: 'Борис', age: 30, gender: 'm', seeking: 'f', city: 'Минск', tags: ['флирт'], incognito: true } });
+const feedInc = await call('/api/feed', { initData: anna, method: 'GET' });
+const incCard = feedInc.json.items.find(x => x.id === 3);
+assert.ok(incCard, 'профиль остаётся в ленте');
+assert.equal(incCard.name, 'Инкогнито', 'имя скрыто');
+assert.equal(incCard.photo, null, 'фото скрыто');
+
+// раскрытие имени в чате
+const rev = await call('/api/reveal', { body: { initData: boris, toId: 2 } });
+assert.equal(rev.status, 200);
+const feedRev = await call('/api/feed', { initData: anna, method: 'GET' });
+const revCard = feedRev.json.items.find(x => x.id === 3);
+assert.equal(revCard.name, 'Борис', 'после раскрытия имя видно');
+await call('/api/profile', { body: { initData: boris, name: 'Борис', age: 30, gender: 'm', seeking: 'f', city: 'Минск', tags: ['флирт'], incognito: false } });
 
 // --- фильтр по городу ---
 const feedMinsk = await call('/api/feed?city=Минск', { initData: anna, method: 'GET' });
@@ -184,6 +194,7 @@ assert.equal((await call('/api/feed', { method: 'GET' })).status, 401);
 assert.equal((await call('/api/admin/selfies', { initData: anna, method: 'GET' })).status, 403);
 
 console.log('ok: 22 проверки API пройдено');
+
 
 
 
