@@ -68,6 +68,11 @@ assert.equal(photoQueue.json.items.length, 1);
 await call('/api/admin/photo', { body: { initData: adminInit, id: 3, decision: 'approved' } });
 const feedShown = await call('/api/feed', { initData: anna, method: 'GET' });
 assert.equal(feedShown.json.items[0].photo, PHOTO_B, 'одобренное фото видно');
+// дискретность: профиль скрывается из ленты
+await call('/api/profile', { body: { initData: boris, name: 'Борис', age: 30, gender: 'm', seeking: 'f', city: 'Минск', tags: ['флирт'], discreet: true } });
+const feedDiscreet = await call('/api/feed', { initData: anna, method: 'GET' });
+assert.equal(feedDiscreet.json.items.some(x => x.id === 3), false, 'дискретный профиль скрыт из ленты');
+await call('/api/profile', { body: { initData: boris, name: 'Борис', age: 30, gender: 'm', seeking: 'f', city: 'Минск', tags: ['флирт'], discreet: false } });
 
 // --- фильтр по городу ---
 const feedMinsk = await call('/api/feed?city=Минск', { initData: anna, method: 'GET' });
@@ -179,6 +184,7 @@ assert.equal((await call('/api/feed', { method: 'GET' })).status, 401);
 assert.equal((await call('/api/admin/selfies', { initData: anna, method: 'GET' })).status, 403);
 
 console.log('ok: 22 проверки API пройдено');
+
 
 
 

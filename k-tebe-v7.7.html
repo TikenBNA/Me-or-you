@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="build" content="v7.6-2026-12-14"/>
+<meta name="build" content="v7.7-2026-12-14"/>
 <script>window.KTEM_API = window.KTEM_API || "";</script>
 <meta http-equiv="Cache-Control" content="no-store"/>
-<title>К тебе или ко мне — v7.6 beta</title>
+<title>К тебе или ко мне — v7.7 beta</title>
 <style>
   :root{
     --bg:#0A0810;
@@ -794,7 +794,7 @@
       <div class="mark">К⇄М</div>
       <div>
         <div class="brand-name">К ТЕБЕ ИЛИ КО МНЕ</div>
-        <div class="brand-sub">v7.6 beta · Беларусь</div>
+        <div class="brand-sub">v7.7 beta · Беларусь</div>
       </div>
     </div>
     <h1>Один вечер.<br><em>По-честному.</em></h1>
@@ -822,7 +822,7 @@
     <div class="changelog">
       <span class="eyebrow">Что нового в v6.1</span>
       <ul>
-        <li>Кнопка входа не уезжает за экран</li>
+        <li>Дискретность работает: скрывает из ленты и гасит уведомления</li>
         <li>Админка по Telegram ID</li>
         <li>Модерация фото профилей</li>
         <li>Правила и политика данных</li>
@@ -1051,6 +1051,7 @@ const state = {
   profilePhoto:null,
   city:'Минск',
   consent:false,
+  discreet:false,
   verifyStep:1,
   verifyBusy:false,
   serverPeople:{},
@@ -1187,7 +1188,7 @@ function publishProfile(){
   if(!API || !IN_TG) return;
   apiCall('/api/profile', { body: {
     name: ME.name, age: ME.age, gender: state.gender, seeking: state.seeking,
-    city: state.city, tags: [...state.myTags], photo: state.profilePhoto || state.selfiePhoto || null
+    city: state.city, tags: [...state.myTags], photo: state.profilePhoto || state.selfiePhoto || null, discreet: state.discreet
   }}).then(() => loadServerFeed());
 }
 
@@ -1418,6 +1419,7 @@ function saveState(){
       profilePhoto: state.profilePhoto,
       city: state.city,
       consent: state.consent,
+      discreet: state.discreet,
       tags: [...state.myTags],
       chats: state.chats,
       decided: [...state.decided],
@@ -1449,6 +1451,7 @@ function applySaved(s){
   if (s.profilePhoto) state.profilePhoto = s.profilePhoto;
   if (s.city) { state.city = s.city; ME.city = s.city; }
   if (s.consent) state.consent = true;
+  state.discreet = !!s.discreet;
   if (Array.isArray(s.tags) && s.tags.length) state.myTags = new Set(s.tags);
   if (s.chats && typeof s.chats === 'object') state.chats = s.chats;
   if (Array.isArray(s.decided)) state.decided = new Set(s.decided);
@@ -1474,7 +1477,7 @@ function screenWelcome(){
     </div>
     <div class="welcome-top">
       <div class="wl-brand"><span class="wl-dot">К⇄М</span> 18+</div>
-      <span class="wl-ver">v7.6 beta</span>
+      <span class="wl-ver">v7.7 beta</span>
     </div>
     <h1>К тебе<br>или <span>ко мне</span></h1>
     <p class="lede">Знакомства на один вечер. Совпадение по настроению и границам, место выбираете сразу — без анкет и переписки на неделю.</p>
@@ -1945,7 +1948,7 @@ function screenProfile(){
           : 'селфи с жестом и 18+'
         }</small></div><button class="link-btn" data-act="verify">${state.verifyStatus==='approved'?'Повторить':state.verifyStatus==='pending'?'Подробнее':'Пройти'}</button></div>
         ${isAdmin() ? `<div class="row-item"><div class="lbl">Модерация<small>${state.adminItems.filter(i=>i.status==='pending').length} селфи ждут решения</small></div><button class="link-btn" data-act="admin">Открыть</button></div>` : ''}
-        <div class="row-item"><div class="lbl">Дискретность<small>профиль не виден контактам</small></div><button class="switch on" data-act="toggle" aria-label="Дискретность"></button></div>
+        <div class="row-item"><div class="lbl">Дискретность<small>${state.discreet ? 'не показываюсь в ленте · тихие уведомления' : 'профиль виден в ленте'}</small></div><button class="switch ${state.discreet ? 'on' : ''}" data-act="toggle" aria-label="Дискретность"></button></div>
         <div class="row-item"><div class="lbl">Стоп-слово<small>мгновенно останавливает встречу</small></div><b style="font-weight:600;color:#FFC2CD;font-size:11.5px">«стоп»</b></div>
         ${API && IN_TG ? `<div class="row-item"><div class="lbl">Удалить аккаунт<small>профиль и мэтчи исчезнут с сервера</small></div><button class="link-btn" data-act="delete-account">Удалить</button></div>` : ''}
       </div>
@@ -3433,7 +3436,12 @@ wrap.addEventListener('click', (e)=>{
   else if(act==='open-chat'){ const id = state.pending?.p?.id; if(id) openChat(id); }
   else if(act==='send'){ const i=$('#msgInput'); if(i) sendMessage(i.value); }
   else if(act==='share'){ toast('Ссылка на встречу отправлена'); }
-  else if(act==='toggle'){ btn.classList.toggle('on'); }
+  else if(act==='toggle'){
+    state.discreet = !state.discreet;
+    publishProfile();
+    render();
+    toast(state.discreet ? 'Дискретность: не показываюсь в ленте, уведомления без текста' : 'Дискретность выключена');
+  }
 });
 
 wrap.addEventListener('keydown', (e)=>{
@@ -3670,10 +3678,12 @@ document.querySelectorAll('[data-jump]').forEach(b=>{
 });
 
 boot();
-console.log('%cК тебе или ко мне · build v7.6 beta · Беларусь','color:#FF5C77;font-weight:700;font-size:13px');
+console.log('%cК тебе или ко мне · build v7.7 beta · Беларусь','color:#FF5C77;font-weight:700;font-size:13px');
 </script>
 </body>
 </html>
+
+
 
 
 

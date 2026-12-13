@@ -573,6 +573,7 @@ export default {
         tags: tags.map(t => t.slice(0, 24)),
         photo,
         photoStatus: photo ? (photoChanged ? 'pending' : (existing && existing.photoStatus) || 'pending') : null,
+        discreet: !!body.discreet,
         username: who.user.username || '',
         updatedAt: Date.now(),
       };
@@ -588,7 +589,7 @@ export default {
       const blocked = new Set((await listAll(kv, 'block:')).map(b => b.userId));
       const all = await listAll(kv, 'profile:');
       const items = all
-        .filter(p => p.id !== who.user.id && !blocked.has(p.id) && (!city || p.city === city))
+        .filter(p => p.id !== who.user.id && !blocked.has(p.id) && !p.discreet && (!city || p.city === city))
         .sort(byNewest)
         .slice(0, 30)
         .map(publicProfile);
@@ -609,7 +610,8 @@ export default {
         await kv.put('match:' + key, JSON.stringify({ a: who.user.id, b: to, at: Date.now() }));
         await addMatch(kv, who.user.id, to);
         await addMatch(kv, to, who.user.id);
-        await notify(env, to, 'Взаимно! Откройте «К тебе или ко мне», чтобы написать.');
+        const peerP = await kv.get('profile:' + to, 'json');
+        await notify(env, to, peerP && peerP.discreet ? 'Новый взаимный интерес в приложении' : 'Взаимно! Откройте «К тебе или ко мне», чтобы написать.');
         await bump(kv, 'matches');
       }
       return json({ ok: true, matched }, 200, cors);
@@ -648,7 +650,9 @@ export default {
       msgs.push(msg);
       await kv.put(key, JSON.stringify(msgs.slice(-200)));
       await bump(kv, 'messages');
-      await notify(env, to, (who.user.first_name || 'Собеседник') + ': ' + text.slice(0, 120));
+      const peer = await kv.get('profile:' + to, 'json');
+      const quiet = peer && peer.discreet;
+      await notify(env, to, quiet ? 'Новое сообщение в «К тебе или ко мне»' : (who.user.first_name || 'Собеседник') + ': ' + text.slice(0, 120));
       if (env.CHAT) {
         try {
           const stub = env.CHAT.get(env.CHAT.idFromName(key.slice(5)));
@@ -761,6 +765,7 @@ export class ChatRoom {
 
   async webSocketClose(ws) { try { ws.close(); } catch (e) {} }
 }
+
 
 
 
