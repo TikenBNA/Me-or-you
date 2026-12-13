@@ -58,6 +58,7 @@ async function sendWith(token, chatId, text) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),
+      signal: AbortSignal.timeout(6000),
     });
   } catch (e) { /* уведомление не критично */ }
 }
@@ -112,7 +113,7 @@ async function sendPhotoToAdmin(env, kv, dataUrl, caption, kind, id) {
     form.append('caption', caption);
     form.append('photo', new Blob([bytes], { type: 'image/' + m[1] }), 'photo.' + m[1]);
     if (markup) form.append('reply_markup', markup);
-    await fetch('https://api.telegram.org/bot' + token + '/sendPhoto', { method: 'POST', body: form });
+    await fetch('https://api.telegram.org/bot' + token + '/sendPhoto', { method: 'POST', body: form, signal: AbortSignal.timeout(8000) });
   } catch (e) {
     await sendWith(token, chatId, caption);
   }
@@ -128,7 +129,17 @@ async function rateLimit(kv, userId, limit = 30, scope = 'all') {
   return true;
 }
 
+const REJECT_REASONS = {
+  '1': 'лицо не видно',
+  '2': 'жест не тот',
+  '3': 'не похоже на профиль',
+  '4': 'на фото несколько человек',
+  '5': 'другое',
+};
+
 async function verifyStatusFor(kv, userId) {
+  const fast = await kv.get('verify:' + userId);
+  if (fast) return fast;
   const mine = (await listAll(kv, 'selfie:')).filter(s => s.userId === userId).sort(byNewest);
   return mine[0] ? mine[0].status : 'none';
 }
@@ -251,20 +262,54 @@ export default {
       const cq = update && update.callback_query;
       if (cq && cq.data) {
         const parts = String(cq.data).split(':');
-        const kind = parts[0], action = parts[1], id = parts.slice(2).join(':');
+        const kind = parts[0], action = parts[1], id = parts[2], code = parts[3];
+
+        // «Отклонить» → показать причины
+        if (action === 'reject') {
+          const rows = Object.entries(REJECT_REASONS).map(([k, v]) => ([
+            { text: v, callback_data: kind + ':rej:' + id + ':' + k },
+          ]));
+          try {
+            await fetch('https://api.telegram.org/bot' + env.VERIFY_BOT_TOKEN + '/editMessageReplyMarkup', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                chat_id: cq.message.chat.id, message_id: cq.message.message_id,
+                reply_markup: { inline_keyboard: rows },
+              }),
+            });
+            await fetch('https://api.telegram.org/bot' + env.VERIFY_BOT_TOKEN + '/answerCallbackQuery', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ callback_query_id: cq.id, text: 'Выберите причину отказа' }),
+              signal: AbortSignal.timeout(5000),
+            });
+          } catch (e) { /* не критично */ }
+          return json({ ok: true, menu: true }, 200, cors);
+        }
+
+        // отвечаем сразу, чтобы кнопка не «висела», пока идёт запись
+        try {
+          await fetch('https://api.telegram.org/bot' + env.VERIFY_BOT_TOKEN + '/answerCallbackQuery', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ callback_query_id: cq.id, text: 'Принято' }),
+            signal: AbortSignal.timeout(5000),
+          });
+        } catch (e) { /* ответ не критичен */ }
+
         const ok = action === 'approve';
+        const reason = !ok ? (REJECT_REASONS[code] || 'по решению модератора') : null;
         let label = 'Готово';
         if (kind === 's') {
           const item = await kv.get('selfie:' + id, 'json');
           if (item) {
             item.status = ok ? 'approved' : 'rejected';
-            item.reason = ok ? null : 'по решению модератора';
+            item.reason = ok ? null : reason;
             item.decidedAt = Date.now();
             await kv.put('selfie:' + id, JSON.stringify(item));
+            await kv.put('verify:' + item.userId, item.status);
             await notify(env, item.userId, ok
               ? 'Селфи проверено — бейдж «Проверен» в профиле.'
-              : 'Селфи не прошло проверку. Можно загрузить новое.');
-            label = ok ? 'Селфи одобрено' : 'Селфи отклонено';
+              : 'Селфи не прошло проверку: ' + reason + '. Можно загрузить новое.');
+            label = ok ? 'Селфи одобрено' : 'Отклонено: ' + reason;
           }
         } else if (kind === 'p') {
           const prof = await kv.get('profile:' + id, 'json');
@@ -273,15 +318,11 @@ export default {
             await kv.put('profile:' + id, JSON.stringify(prof));
             await notify(env, prof.id, ok
               ? 'Фото профиля одобрено — его увидят после мэтча.'
-              : 'Фото профиля отклонено. Загрузите другое.');
-            label = ok ? 'Фото одобрено' : 'Фото отклонено';
+              : 'Фото профиля отклонено: ' + reason + '. Загрузите другое.');
+            label = ok ? 'Фото одобрено' : 'Отклонено: ' + reason;
           }
         }
         try {
-          await fetch('https://api.telegram.org/bot' + env.VERIFY_BOT_TOKEN + '/answerCallbackQuery', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ callback_query_id: cq.id, text: label, show_alert: false }),
-          });
           if (cq.message) {
             await fetch('https://api.telegram.org/bot' + env.VERIFY_BOT_TOKEN + '/editMessageReplyMarkup', {
               method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -349,6 +390,7 @@ export default {
         item.reason = body.reason || null;
         item.decidedAt = Date.now();
         await kv.put('selfie:' + item.id, JSON.stringify(item));
+        await kv.put('verify:' + item.userId, item.status);
         await notify(env, item.userId, item.status === 'approved'
           ? 'Селфи проверено — бейдж «Проверен» в профиле.'
           : 'Селфи не прошло проверку: ' + (body.reason || 'попробуйте ещё раз с хорошим светом.'));
@@ -422,12 +464,13 @@ export default {
 
     // ---------- мой статус ----------
     if (path === '/api/me' && request.method === 'GET') {
-      const mine = (await listAll(kv, 'selfie:')).filter(s => s.userId === who.user.id).sort(byNewest);
+      const fast = await kv.get('verify:' + who.user.id);
+      const mine = fast ? [] : (await listAll(kv, 'selfie:')).filter(s => s.userId === who.user.id).sort(byNewest);
       const last = mine[0];
       const profile = await kv.get('profile:' + who.user.id, 'json');
       return json({
         ok: true,
-        verifyStatus: last ? last.status : 'none',
+        verifyStatus: fast || (last ? last.status : 'none'),
         reason: last ? last.reason || null : null,
         profile: profile ? ownProfile(profile) : null,
       }, 200, cors);
@@ -559,6 +602,7 @@ export default {
         photo, status: 'pending', at: Date.now(),
       };
       await kv.put('selfie:' + id, JSON.stringify(item));
+      await kv.put('verify:' + who.user.id, 'pending');
       await bump(kv, 'selfies');
       await sendPhotoToAdmin(env, kv, photo, 'Заявка на селфи: ' + (item.name || 'без имени') + ', ' + (item.age || '—') + ' · @' + (item.username || 'user') + ' · ' + (item.city || ''), 's', id);
       return json({ ok: true, id }, 200, cors);
@@ -637,6 +681,9 @@ export class ChatRoom {
 
   async webSocketClose(ws) { try { ws.close(); } catch (e) {} }
 }
+
+
+
 
 
 
