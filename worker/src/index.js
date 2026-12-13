@@ -129,6 +129,28 @@ async function rateLimit(kv, userId, limit = 30, scope = 'all') {
   return true;
 }
 
+async function logAction(kv, adminId, action, target, name) {
+  try {
+    const key = 'log:' + Date.now() + ':' + Math.random().toString(36).slice(2, 6);
+    await kv.put(key, JSON.stringify({ at: Date.now(), admin: adminId, action, target, name: name || '' }));
+  } catch (e) { /* журнал не критичен */ }
+}
+
+const ACTION_LABELS = {
+  'selfie.approve': 'Селфи одобрено',
+  'selfie.reject': 'Селфи отклонено',
+  'photo.approve': 'Фото одобрено',
+  'photo.reject': 'Фото отклонено',
+  'report.block': 'Блокировка по жалобе',
+  'report.warn': 'Предупреждение по жалобе',
+  'report.dismiss': 'Жалоба отклонена',
+  'user.block': 'Пользователь заблокирован',
+  'user.unblock': 'Блокировка снята',
+  'user.warn': 'Предупреждение пользователю',
+  'user.unverify': 'Снята проверка',
+  'user.delete': 'Аккаунт удалён',
+};
+
 const REJECT_REASONS = {
   '1': 'лицо не видно',
   '2': 'жест не тот',
@@ -306,6 +328,7 @@ export default {
             item.decidedAt = Date.now();
             await kv.put('selfie:' + id, JSON.stringify(item));
             await kv.put('verify:' + item.userId, item.status);
+            await logAction(kv, 0, ok ? 'selfie.approve' : 'selfie.reject', item.id, item.name);
             await notify(env, item.userId, ok
               ? 'Селфи проверено — бейдж «Проверен» в профиле.'
               : 'Селфи не прошло проверку: ' + reason + '. Можно загрузить новое.');
@@ -316,6 +339,7 @@ export default {
           if (prof) {
             prof.photoStatus = ok ? 'approved' : 'rejected';
             await kv.put('profile:' + id, JSON.stringify(prof));
+            await logAction(kv, 0, ok ? 'photo.approve' : 'photo.reject', prof.id, prof.name);
             await notify(env, prof.id, ok
               ? 'Фото профиля одобрено — его увидят после мэтча.'
               : 'Фото профиля отклонено: ' + reason + '. Загрузите другое.');
@@ -391,6 +415,7 @@ export default {
         item.decidedAt = Date.now();
         await kv.put('selfie:' + item.id, JSON.stringify(item));
         await kv.put('verify:' + item.userId, item.status);
+        await logAction(kv, who.user.id, item.status === 'approved' ? 'selfie.approve' : 'selfie.reject', item.id, item.name);
         await notify(env, item.userId, item.status === 'approved'
           ? 'Селфи проверено — бейдж «Проверен» в профиле.'
           : 'Селфи не прошло проверку: ' + (body.reason || 'попробуйте ещё раз с хорошим светом.'));
@@ -414,9 +439,63 @@ export default {
         item.action = body.action || null;
         item.decidedAt = Date.now();
         await kv.put('report:' + item.id, JSON.stringify(item));
+        await logAction(kv, who.user.id, 'report.' + (body.action === 'block' ? 'block' : body.action === 'warn' ? 'warn' : 'dismiss'), item.toId, item.toUsername);
         if (item.fromId) await notify(env, item.fromId, 'Жалоба рассмотрена: ' +
           (body.action === 'block' ? 'пользователь заблокирован.' : body.action === 'warn' ? 'пользователь предупреждён.' : 'нарушений не найдено.'));
         return json({ ok: true, status: item.status }, 200, cors);
+      }
+
+      if (path === '/api/admin/users' && request.method === 'GET') {
+        const q = String(url.searchParams.get('q') || '').toLowerCase();
+        const profiles = await listAll(kv, 'profile:');
+        const blocks = new Set((await listAll(kv, 'block:')).map(b => b.userId));
+        const items = [];
+        for (const p of profiles) {
+          const vs = (await kv.get('verify:' + p.id)) || 'none';
+          items.push({
+            id: p.id, name: p.name || 'Без имени', age: p.age || null, city: p.city || '',
+            username: p.username || '', photo: p.photo || null, photoStatus: p.photoStatus || null,
+            verifyStatus: vs, verified: vs === 'approved', blocked: blocks.has(p.id),
+            updatedAt: p.updatedAt || 0,
+          });
+        }
+        const filtered = q
+          ? items.filter(u => (u.name || '').toLowerCase().includes(q) || (u.username || '').toLowerCase().includes(q))
+          : items;
+        return json({ ok: true, items: filtered.sort((a, b) => b.updatedAt - a.updatedAt) }, 200, cors);
+      }
+
+      if (path === '/api/admin/user' && request.method === 'POST' && body) {
+        const id = Number(body.id);
+        const action = String(body.action || '');
+        const prof = await kv.get('profile:' + id, 'json');
+        const name = prof ? (prof.name || '') : String(id);
+        const reason = body.reason ? String(body.reason).slice(0, 200) : '';
+        if (action === 'block') {
+          await kv.put('block:' + id, JSON.stringify({ userId: id, username: prof ? prof.username : '', reason: reason || 'по решению модератора', at: Date.now() }));
+          await notify(env, id, 'Доступ к знакомствам ограничен модератором.');
+        } else if (action === 'unblock') {
+          await kv.delete('block:' + id);
+          await notify(env, id, 'Ограничение снято. Снова можно пользоваться приложением.');
+        } else if (action === 'warn') {
+          await notify(env, id, 'Предупреждение от модератора: ' + (reason || 'пожалуйста, соблюдайте правила.'));
+        } else if (action === 'unverify') {
+          await kv.put('verify:' + id, 'rejected');
+        } else if (action === 'delete') {
+          await kv.delete('profile:' + id);
+          await kv.delete('matches:' + id);
+          const mine = (await listAll(kv, 'selfie:')).filter(s => s.userId === id);
+          for (const s of mine) await kv.delete('selfie:' + s.id);
+        } else {
+          return json({ ok: false, error: 'bad_action' }, 400, cors);
+        }
+        await logAction(kv, who.user.id, 'user.' + action, id, name);
+        return json({ ok: true }, 200, cors);
+      }
+
+      if (path === '/api/admin/log' && request.method === 'GET') {
+        const items = (await listAll(kv, 'log:')).sort((a, b) => b.at - a.at).slice(0, 60);
+        return json({ ok: true, items }, 200, cors);
       }
 
       if (path === '/api/admin/stats' && request.method === 'GET') {
@@ -451,6 +530,7 @@ export default {
         if (!profile) return json({ ok: false, error: 'not_found' }, 404, cors);
         profile.photoStatus = body.decision === 'approved' ? 'approved' : 'rejected';
         await kv.put('profile:' + profile.id, JSON.stringify(profile));
+        await logAction(kv, who.user.id, profile.photoStatus === 'approved' ? 'photo.approve' : 'photo.reject', profile.id, profile.name);
         await notify(env, profile.id, profile.photoStatus === 'approved'
           ? 'Фото профиля одобрено — его увидят после мэтча.'
           : 'Фото профиля отклонено. Загрузите другое.');
@@ -681,6 +761,8 @@ export class ChatRoom {
 
   async webSocketClose(ws) { try { ws.close(); } catch (e) {} }
 }
+
+
 
 
 

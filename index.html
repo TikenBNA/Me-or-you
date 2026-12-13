@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="build" content="v7.3-2026-12-13"/>
+<meta name="build" content="v7.4-2026-12-13"/>
 <script>window.KTEM_API = window.KTEM_API || "";</script>
 <meta http-equiv="Cache-Control" content="no-store"/>
-<title>К тебе или ко мне — v7.3 beta</title>
+<title>К тебе или ко мне — v7.4 beta</title>
 <style>
   :root{
     --bg:#0A0810;
@@ -455,6 +455,12 @@
   .contact-arrow{color:#FF5C72;font-size:16px}
   .legal-text h3{margin:16px 0 4px;font-size:13px;font-weight:650;letter-spacing:-.01em}
   .legal-text p{margin:0;font-size:12px;line-height:1.6;color:var(--muted)}
+  .field-input{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink);font:inherit;font-size:13px;outline:none}
+  .field-input:focus{border-color:rgba(255,92,119,.5)}
+  .log-list{display:flex;flex-direction:column;gap:2px}
+  .log-row{display:flex;align-items:baseline;gap:10px;padding:10px 22px;border-bottom:1px solid rgba(255,255,255,.05)}
+  .log-time{flex:0 0 48px;font-size:10.5px;color:var(--dim)}
+  .log-text{font-size:12px;color:#D6CFDF}
   .chat-gate{margin:2px 22px 14px;padding:14px;border-radius:16px;border:1px solid rgba(255,184,92,.28);background:rgba(255,184,92,.07)}
   .chat-gate b{display:block;font-size:13px;font-weight:650;color:#FFCF9A}
   .chat-gate span{display:block;margin-top:5px;font-size:11.5px;line-height:1.5;color:var(--muted)}
@@ -787,7 +793,7 @@
       <div class="mark">К⇄М</div>
       <div>
         <div class="brand-name">К ТЕБЕ ИЛИ КО МНЕ</div>
-        <div class="brand-sub">v7.3 beta · Беларусь</div>
+        <div class="brand-sub">v7.4 beta · Беларусь</div>
       </div>
     </div>
     <h1>Один вечер.<br><em>По-честному.</em></h1>
@@ -815,7 +821,7 @@
     <div class="changelog">
       <span class="eyebrow">Что нового в v6.1</span>
       <ul>
-        <li>Рамка на десктопе и безопасные зоны на телефоне</li>
+        <li>Админка: люди, блокировки, журнал</li>
         <li>Админка по Telegram ID</li>
         <li>Модерация фото профилей</li>
         <li>Правила и политика данных</li>
@@ -1051,6 +1057,9 @@ const state = {
   adminFilter:'pending',
   adminMode:'selfie',
   adminPhotos:[],
+  adminUsers:[],
+  adminLog:[],
+  adminUser:null,
   adminStats:null,
   typing:null,
   adminPhoto:null,
@@ -1132,6 +1141,10 @@ async function syncFromServer(){
     if(pending) state.adminItems = [
       ...(pending.items || []), ...((approved && approved.items) || []), ...((rejected && rejected.items) || [])
     ].map(mapServerSelfie);
+    const us = await apiCall('/api/admin/users');
+    if(us) state.adminUsers = us.items || [];
+    const lg = await apiCall('/api/admin/log');
+    if(lg) state.adminLog = lg.items || [];
     const st = await apiCall('/api/admin/stats');
     if(st) state.adminStats = st;
     const photos = await apiCall('/api/admin/photos');
@@ -1460,7 +1473,7 @@ function screenWelcome(){
     </div>
     <div class="welcome-top">
       <div class="wl-brand"><span class="wl-dot">К⇄М</span> 18+</div>
-      <span class="wl-ver">v7.3 beta</span>
+      <span class="wl-ver">v7.4 beta</span>
     </div>
     <h1>К тебе<br>или <span>ко мне</span></h1>
     <p class="lede">Знакомства на один вечер. Совпадение по настроению и границам, место выбираете сразу — без анкет и переписки на неделю.</p>
@@ -2240,6 +2253,125 @@ function adminGate(){
   </section>`;
 }
 
+function adminModeSwitch(){
+  const pending = (state.adminItems || []).filter(i => i.status === 'pending').length;
+  const reports = (state.reports || []).filter(r => r.status === 'new').length;
+  const photos = (state.adminPhotos || []).length;
+  const tab = (key, label, n) =>
+    `<button aria-pressed="${state.adminMode===key}" data-admin-mode="${key}">${label}${n ? '<b>' + n + '</b>' : ''}</button>`;
+  return `
+    <div class="admin-tabs" style="padding-bottom:10px">
+      ${tab('selfie', 'Селфи', pending)}
+      ${tab('reports', 'Жалобы', reports)}
+      ${tab('photos', 'Фото', photos)}
+      ${tab('users', 'Люди', 0)}
+      ${tab('log', 'Журнал', 0)}
+      ${tab('stats', 'Сводка', 0)}
+    </div>`;
+}
+
+function adminUsersScreen(){
+  const users = state.adminUsers || [];
+  const cards = users.map(u => `
+    <button class="admin-item admin-user" data-user="${u.id}">
+      <span class="admin-thumb" style="--a:#8A3E63;--b:#2B1226">${u.photo ? `<img src="${u.photo}" alt=""/>` : `<span>${esc((u.name||'?')[0].toUpperCase())}</span>`}</span>
+      <span class="admin-who">
+        <b>${esc(u.name)}, ${u.age || '—'}</b>
+        <span>${esc(u.city || '—')} · @${esc(u.username || 'user')}</span>
+      </span>
+      <span class="admin-status ${u.blocked ? 'rejected' : u.verified ? 'approved' : 'pending'}">${u.blocked ? 'блок' : u.verified ? 'проверен' : 'без проверки'}</span>
+    </button>`).join('');
+
+  return `
+  <section class="screen">
+    <div class="topbar">
+      <button class="icon-btn" data-act="back-profile" aria-label="Назад">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="progress"><i style="width:100%"></i></div>
+      <span class="step-label">модерация</span>
+    </div>
+    <div class="admin-head">
+      <div>
+        <h2>Люди</h2>
+        <p>${users.length} ${plural(users.length,'профиль','профиля','профилей')} в базе</p>
+      </div>
+      <span class="admin-badge">@LadnoVac</span>
+    </div>
+    ${adminModeSwitch()}
+    <div style="padding:0 22px 10px">
+      <input id="adminUserSearch" class="field-input" type="text" placeholder="Поиск по имени или нику" autocomplete="off"/>
+    </div>
+    <div class="scroll" style="padding-top:2px">
+      ${users.length ? `<div class="admin-list">${cards}</div>` : `<div class="admin-empty">Пока никто не зарегистрировался.</div>`}
+      <div style="height:14px"></div>
+    </div>
+  </section>`;
+}
+
+function adminLogScreen(){
+  const items = state.adminLog || [];
+  const labels = {
+    'selfie.approve': 'Селфи одобрено', 'selfie.reject': 'Селфи отклонено',
+    'photo.approve': 'Фото одобрено', 'photo.reject': 'Фото отклонено',
+    'report.block': 'Блокировка по жалобе', 'report.warn': 'Предупреждение по жалобе',
+    'report.dismiss': 'Жалоба отклонена', 'user.block': 'Пользователь заблокирован',
+    'user.unblock': 'Блокировка снята', 'user.warn': 'Предупреждение',
+    'user.unverify': 'Снята проверка', 'user.delete': 'Аккаунт удалён',
+  };
+  const rows = items.map(e => `
+    <div class="log-row">
+      <span class="log-time">${esc(timeOf(e.at))}</span>
+      <span class="log-text">${esc(labels[e.action] || e.action)}${e.name ? ' · ' + esc(e.name) : ''}</span>
+    </div>`).join('');
+
+  return `
+  <section class="screen">
+    <div class="topbar">
+      <button class="icon-btn" data-act="back-profile" aria-label="Назад">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="progress"><i style="width:100%"></i></div>
+      <span class="step-label">модерация</span>
+    </div>
+    <div class="admin-head">
+      <div>
+        <h2>Журнал</h2>
+        <p>Последние решения модератора</p>
+      </div>
+      <span class="admin-badge">@LadnoVac</span>
+    </div>
+    ${adminModeSwitch()}
+    <div class="scroll" style="padding-top:2px">
+      ${items.length ? `<div class="log-list">${rows}</div>` : `<div class="admin-empty">Пока нет решений.</div>`}
+      <div style="height:14px"></div>
+    </div>
+  </section>`;
+}
+
+function userSheet(u){
+  return `
+  <div class="scrim" data-act="close-sheet"></div>
+  <div class="sheet">
+    <div class="sheet-grab"></div>
+    <div class="sheet-top">
+      ${avatar({ initials: (u.name || '?')[0].toUpperCase(), a: '#8A3E63', b: '#2B1226', photo: u.photo })}
+      <div class="who">
+        <b>${esc(u.name)}, ${u.age || '—'}</b>
+        <span>${esc(u.city || '—')} · @${esc(u.username || 'user')}</span>
+      </div>
+    </div>
+    <div class="chips" style="margin:8px 0 14px">
+      <span class="chip" aria-pressed="${u.verified}">${u.verified ? '✓ проверен' : 'не проверен'}</span>
+      ${u.blocked ? '<span class="chip" aria-pressed="true">заблокирован</span>' : ''}
+    </div>
+    <button class="btn btn-outline btn-wide" data-act="user-block">${u.blocked ? 'Разблокировать' : 'Заблокировать'}</button>
+    <button class="btn btn-outline btn-wide" style="margin-top:8px" data-act="user-warn">Предупредить</button>
+    ${u.verified ? '<button class="btn btn-ghost btn-wide" style="margin-top:8px" data-act="user-unverify">Снять проверку</button>' : ''}
+    <button class="btn btn-ghost btn-wide" style="margin-top:8px" data-act="user-delete">Удалить аккаунт</button>
+  </div>`;
+}
+
 function screenAdmin(){
   if(!isAdmin()) return adminGate();
   const items = state.adminItems;
@@ -2247,13 +2379,10 @@ function screenAdmin(){
   const reports = state.reports;
   const newReports = reports.filter(r => r.status === 'new').length;
 
-  const modeSwitch = `
-    <div class="admin-tabs" style="padding-bottom:10px">
-      <button aria-pressed="${state.adminMode==='selfie'}" data-admin-mode="selfie">Селфи<b>${cnt('pending')}</b></button>
-      <button aria-pressed="${state.adminMode==='reports'}" data-admin-mode="reports">Жалобы<b>${newReports}</b></button>
-      <button aria-pressed="${state.adminMode==='photos'}" data-admin-mode="photos">Фото<b>${(state.adminPhotos||[]).length}</b></button>
-      <button aria-pressed="${state.adminMode==='stats'}" data-admin-mode="stats">Сводка</button>
-    </div>`;
+  const modeSwitch = adminModeSwitch();
+
+  if(state.adminMode === 'users') return adminUsersScreen();
+  if(state.adminMode === 'log') return adminLogScreen();
 
   if(state.adminMode === 'stats'){
     const s = state.adminStats || { totals: { profiles: 0, selfies: 0, photos: 0, reports: 0 }, days: [] };
@@ -2501,6 +2630,16 @@ function adminSheet(it){
       <button class="btn btn-outline btn-wide" style="margin-top:8px" data-act="admin-reject-open">Отклонить</button>
     `}
   </div>`;
+}
+
+function adminUserAction(action){
+  const u = state.adminUser;
+  if(!u) return;
+  apiCall('/api/admin/user', { body: { id: u.id, action } }).then(j => {
+    closeSheet();
+    toast(j ? 'Готово' : 'Не удалось — нет связи');
+    if(j) syncFromServer();
+  });
 }
 
 function decidePhoto(decision){
@@ -3064,6 +3203,13 @@ wrap.addEventListener('click', (e)=>{
     return;
   }
 
+  const userRow = e.target.closest('[data-user]');
+  if(userRow){
+    const u = (state.adminUsers || []).find(x => String(x.id) === userRow.dataset.user);
+    if(u){ state.adminUser = u; openSheet(userSheet(u)); }
+    return;
+  }
+
   const contactRow = e.target.closest('[data-contact]');
   if(contactRow){ openSupport(contactRow.dataset.contact); return; }
 
@@ -3141,6 +3287,10 @@ wrap.addEventListener('click', (e)=>{
   }
   else if(act==='back-profile'){ go('profile'); }
   else if(act==='back-admin'){ state.currentReport = null; state.adminMode = 'reports'; go('admin'); }
+  else if(act==='user-block'){ adminUserAction(state.adminUser && state.adminUser.blocked ? 'unblock' : 'block'); }
+  else if(act==='user-warn'){ adminUserAction('warn'); }
+  else if(act==='user-unverify'){ adminUserAction('unverify'); }
+  else if(act==='user-delete'){ if(!window.confirm('Удалить аккаунт пользователя?')) return; adminUserAction('delete'); }
   else if(act==='photo-approve'){ decidePhoto('approved'); }
   else if(act==='photo-reject'){ decidePhoto('rejected'); }
   else if(act==='report-block'){ decideReport('block'); }
@@ -3302,6 +3452,14 @@ wrap.addEventListener('input', (e)=>{
     else if(digits.length > 2) out = digits.slice(0,2) + '.' + digits.slice(2);
     if(el.value !== out) el.value = out;
     setAgeState();
+    return;
+  }
+  if(el.id === 'adminUserSearch'){
+    const q = el.value.trim().toLowerCase();
+    document.querySelectorAll('.admin-user').forEach(row => {
+      const text = (row.innerText || '').toLowerCase();
+      row.style.display = !q || text.includes(q) ? '' : 'none';
+    });
     return;
   }
   if(el.id === 'regName') setAgeState();
@@ -3511,10 +3669,14 @@ document.querySelectorAll('[data-jump]').forEach(b=>{
 });
 
 boot();
-console.log('%cК тебе или ко мне · build v7.3 beta · Беларусь','color:#FF5C77;font-weight:700;font-size:13px');
+console.log('%cК тебе или ко мне · build v7.4 beta · Беларусь','color:#FF5C77;font-weight:700;font-size:13px');
 </script>
 </body>
 </html>
+
+
+
+
 
 
 

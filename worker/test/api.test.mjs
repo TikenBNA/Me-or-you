@@ -145,6 +145,28 @@ await call('/api/delete', { body: { initData: boris } });
 const feedAfterDelete = await call('/api/feed', { initData: anna, method: 'GET' });
 assert.equal(feedAfterDelete.json.items.length, 0);
 
+// --- люди и журнал ---
+const users = await call('/api/admin/users', { initData: adminInit, method: 'GET' });
+assert.equal(users.status, 200);
+assert.ok(users.json.items.some(u => u.id === 2), 'Анна в списке');
+
+const searchU = await call('/api/admin/users?q=анна', { initData: adminInit, method: 'GET' });
+assert.equal(searchU.json.items.length, 1, 'поиск по имени');
+
+const blockU = await call('/api/admin/user', { body: { initData: adminInit, id: 2, action: 'block' } });
+assert.equal(blockU.status, 200);
+assert.ok(await store.get('block:2', 'json'), 'блокировка записана');
+
+const unblockU = await call('/api/admin/user', { body: { initData: adminInit, id: 2, action: 'unblock' } });
+assert.equal(unblockU.status, 200);
+assert.equal(await store.get('block:2', 'json'), null, 'блокировка снята');
+
+const log = await call('/api/admin/log', { initData: adminInit, method: 'GET' });
+assert.equal(log.status, 200);
+assert.ok(log.json.items.some(e => e.action === 'user.block'), 'блокировка в журнале');
+assert.ok(log.json.items.some(e => e.action === 'user.unblock'), 'разблокировка в журнале');
+assert.ok(log.json.items.some(e => e.action === 'selfie.approve'), 'селфи в журнале');
+
 // --- сводка ---
 const stats = await call('/api/admin/stats', { initData: adminInit, method: 'GET' });
 assert.equal(stats.status, 200);
@@ -157,6 +179,8 @@ assert.equal((await call('/api/feed', { method: 'GET' })).status, 401);
 assert.equal((await call('/api/admin/selfies', { initData: anna, method: 'GET' })).status, 403);
 
 console.log('ok: 22 проверки API пройдено');
+
+
 
 
 
